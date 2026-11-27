@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --nm-bg: #F6F8FC;
+    --nm-surface: #FFFFFF;
+    --nm-surface-elevated: #EDF2F8;
+    --nm-text: #102033;
+    --nm-text-muted: #4A5B6E;
+    --nm-border: #D5E0EC;
+    --nm-accent: #9E7438;
+    --nm-accent-light: #C69B56;
+    --nm-accent-fg: #FFFFFF;
+    --nm-navy: #102033;
+    --nm-ivory: #F7F0E5;
+  }
+
+  .dark {
+    --nm-bg: #09121E;
+    --nm-surface: #101C2C;
+    --nm-surface-elevated: #17273C;
+    --nm-text: #F7F0E5;
+    --nm-text-muted: #9CB0C6;
+    --nm-border: #22344A;
+    --nm-accent: #D2B17C;
+    --nm-accent-light: #E8CF9F;
+    --nm-accent-fg: #09121E;
+    --nm-navy: #09121E;
+    --nm-ivory: #F7F0E5;
+  }
+
+  html {
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    background-color: var(--nm-bg);
+    color: var(--nm-text);
+    color-scheme: light dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--nm-bg);
+    background-image:
+      radial-gradient(ellipse 75% 48% at 12% -6%, rgba(210, 177, 124, 0.16), transparent 62%),
+      radial-gradient(ellipse 65% 45% at 88% 4%, rgba(96, 165, 250, 0.12), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(232, 212, 176, 0.12), transparent 65%);
+    background-attachment: fixed;
+    color: var(--nm-text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: 0.004em;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 48% -10%, rgba(210, 177, 124, 0.075), transparent 65%),
+      radial-gradient(ellipse 55% 42% at 92% 8%, rgba(56, 118, 189, 0.065), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 10% 95%, rgba(46, 139, 110, 0.04), transparent 65%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    text-wrap: balance;
+    letter-spacing: -0.022em;
+  }
+
+  .font-mono, .font-mono-tabular {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--nm-accent);
+    outline-offset: 2px;
+  }
+
+  /* Sleek enterprise scrollbars */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(140, 160, 185, 0.28);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(210, 177, 124, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
