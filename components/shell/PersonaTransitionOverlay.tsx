@@ -158,7 +158,9 @@ export function PersonaTransitionOverlay() {
 
               <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9CB0C6]">
                 <Lock className="h-3 w-3 text-[#D2B17C]" aria-hidden="true" />
-                <span>{accent.tag}</span>
+                <span>
+                  {targetUser.isPublishedLeader ? 'Published Leadership' : 'Operational Sandbox'} · {accent.tag}
+                </span>
               </div>
             </div>
 
@@ -166,9 +168,9 @@ export function PersonaTransitionOverlay() {
             <div className="py-6 flex flex-col items-center text-center space-y-4">
               {previousUser && previousUser.id !== targetUser.id && (
                 <div className="inline-flex items-center gap-2 text-[11px] font-medium text-[#9CB0C6]">
-                  <span>{previousUser.roleLabel}</span>
+                  <span>{previousUser.name}</span>
                   <ArrowRight className="h-3 w-3 text-[#D2B17C]" aria-hidden="true" />
-                  <span style={{ color: accent.hex }}>{targetUser.roleLabel}</span>
+                  <span style={{ color: accent.hex }}>{targetUser.name}</span>
                 </div>
               )}
 
@@ -205,7 +207,7 @@ export function PersonaTransitionOverlay() {
                   className="text-xs font-semibold uppercase tracking-[0.16em]"
                   style={{ color: accent.hex }}
                 >
-                  {targetUser.department}
+                  {targetUser.organization ?? targetUser.department} · {targetUser.roleLabel}
                 </div>
                 <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-[#F7F0E5]">
                   {targetUser.name}
@@ -213,6 +215,11 @@ export function PersonaTransitionOverlay() {
                 <p className="text-xs sm:text-sm font-medium text-[#C5D3E2]">
                   {targetUser.title}
                 </p>
+                {(targetUser.phone || targetUser.email) && (
+                  <p className="text-[11px] font-mono tabular-nums text-[#8DA2BA]">
+                    {targetUser.phone ? `${targetUser.phone} · ` : ''}{targetUser.email}
+                  </p>
+                )}
               </div>
 
               <p className="text-xs text-[#9CB0C6] leading-relaxed max-w-md">

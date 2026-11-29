@@ -261,8 +261,9 @@ export function SignInModal({
                           <div className="text-[13px] font-semibold text-[#102033] dark:text-[#F7F0E5] truncate">
                             {user.name}
                           </div>
-                          <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate mt-0.5">
-                            {user.department}
+                          <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate mt-0.5 tabular-nums">
+                            {user.organization ?? user.department}
+                            {user.phone ? ` · ${user.phone}` : ''}
                           </div>
                         </div>
                       </button>

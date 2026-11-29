@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   Building2,
   CheckCircle2,
   Cloud,
@@ -205,11 +207,20 @@ export function SettingsPortfolio() {
 
       {/* Role Switcher Grid */}
       <SurfaceCard className="p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <UserCheck className="h-4 w-4 text-[#8C6730] dark:text-[#D2B17C]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-[#14283C] dark:text-[#F7F0E5]">
-            Simulated Demo Role Switcher ({state.users.length} Personas)
-          </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4 text-[#8C6730] dark:text-[#D2B17C]" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-[#14283C] dark:text-[#F7F0E5]">
+              Stakeholder Profiles &amp; Mall Leadership ({state.users.length})
+            </h2>
+          </div>
+          <Link
+            href="/profiles"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline whitespace-nowrap"
+          >
+            <span>Open Profiles &amp; RBAC Matrix</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {state.users.map((u) => {
@@ -220,7 +231,7 @@ export function SettingsPortfolio() {
               <button
                 key={u.id}
                 type="button"
-                data-testid={`settings-switch-profile-${u.role}`}
+                data-testid={`settings-switch-profile-${u.id}`}
                 onClick={() => switchRole(u.id)}
                 className={cn(
                   'text-left rounded-[14px] border p-4 transition-all cursor-pointer flex items-start gap-3',
@@ -249,8 +260,8 @@ export function SettingsPortfolio() {
                   <div className="text-sm font-semibold text-[#14283C] dark:text-[#F7F0E5] mt-0.5 truncate">
                     {u.name}
                   </div>
-                  <div className="text-[11px] font-medium text-[#64748B] dark:text-[#8CA1B8] mt-0.5">
-                    {roleMeta.group} · {roleMeta.workspaceFocus}
+                  <div className="text-[11px] font-medium text-[#64748B] dark:text-[#8CA1B8] mt-0.5 tabular-nums truncate">
+                    {u.organization ?? roleMeta.group}{u.phone ? ` · ${u.phone}` : ''}
                   </div>
                   <div className="text-xs text-[#475569] dark:text-[#9FB0C4] mt-1 leading-snug">
                     {u.scopeSummary}

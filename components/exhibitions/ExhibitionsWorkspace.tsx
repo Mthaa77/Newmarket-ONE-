@@ -17,6 +17,11 @@ import {
   hasBookingOverlap,
 } from '@/lib/domain';
 import { useAppStore } from '@/lib/store';
+import {
+  NEWMARKET_EXHIBITION_BENCHMARKS,
+  NEWMARKET_EXHIBITION_TERMS,
+  NEWMARKET_MANAGEMENT_CONTACTS,
+} from '@/lib/newmarket-dossier';
 import { computeExhibitionQuote } from '@/lib/submission';
 import type { BookingStatus } from '@/lib/types';
 import { FeatureHero } from '@/components/ui/FeatureHero';
@@ -447,6 +452,84 @@ export function ExhibitionsWorkspace() {
                   })}
                 </tbody>
               </table>
+            </div>
+          </SurfaceCard>
+
+          {/* Master Dossier §7: Published Exhibition Tariffs & Governance Reference */}
+          <SurfaceCard className="p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#DCE4EC] dark:border-[#24364C]">
+              <div>
+                <h2 className="font-display text-base font-semibold text-[#14283C] dark:text-[#F7F0E5]">
+                  Published Exhibition Court Tariffs &amp; Governance Reference (Dossier §7)
+                </h2>
+                <p className="text-xs text-[#475569] dark:text-[#9FB0C4]">
+                  Historical August 2024 brochure benchmarks paired with 2026 map pin Court 4 — confirm live pricing with Exhibitions Management before issuing final agreements.
+                </p>
+              </div>
+              {(() => {
+                const exMgr = NEWMARKET_MANAGEMENT_CONTACTS.find((c) => c.role === 'Exhibitions Manager');
+                return exMgr ? (
+                  <div className="text-xs text-right shrink-0">
+                    <div className="font-semibold text-[#14283C] dark:text-[#F7F0E5]">
+                      {exMgr.name} · {exMgr.role}
+                    </div>
+                    <div className="text-[#8C6730] dark:text-[#D2B17C] tabular-nums">
+                      {exMgr.phone} · {exMgr.email}
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#DCE4EC] dark:border-[#24364C] text-[#475569] dark:text-[#9FB0C4]">
+                      <th className="py-2 pr-3 font-medium">Court Location</th>
+                      <th className="py-2 px-3 font-medium">Dimensions</th>
+                      <th className="py-2 px-3 font-medium text-right">Historic Daily</th>
+                      <th className="py-2 px-3 font-medium text-right">Historic Weekly</th>
+                      <th className="py-2 pl-3 font-medium">Source Note</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE4EC]/80 dark:divide-[#24364C]">
+                    {NEWMARKET_EXHIBITION_BENCHMARKS.map((row) => (
+                      <tr key={row.code}>
+                        <td className="py-2.5 pr-3 font-medium text-[#14283C] dark:text-[#F7F0E5]">
+                          <span className="font-mono text-[#8C6730] dark:text-[#D2B17C] mr-1.5">{row.code}</span>
+                          {row.court}
+                        </td>
+                        <td className="py-2.5 px-3 font-mono-tabular text-[#475569] dark:text-[#9FB0C4]">
+                          {row.dimensions}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono-tabular">
+                          {row.historicDailyZar != null ? `R ${row.historicDailyZar.toLocaleString('en-ZA')}` : 'TBC'}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono-tabular">
+                          {row.historicWeeklyZar != null ? `R ${row.historicWeeklyZar.toLocaleString('en-ZA')}` : 'TBC'}
+                        </td>
+                        <td className="py-2.5 pl-3 text-[11px] text-[#475569] dark:text-[#9FB0C4]">
+                          {row.status}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="lg:col-span-5 space-y-2 text-xs">
+                <div className="font-semibold text-[#14283C] dark:text-[#F7F0E5]">
+                  Historical Operating Conditions
+                </div>
+                <ul className="divide-y divide-[#DCE4EC]/80 dark:divide-[#24364C] border-y border-[#DCE4EC]/80 dark:border-[#24364C]">
+                  {NEWMARKET_EXHIBITION_TERMS.map((term) => (
+                    <li key={term} className="py-2 text-[#475569] dark:text-[#9FB0C4] leading-relaxed">
+                      {term}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </SurfaceCard>
         </>

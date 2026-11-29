@@ -125,19 +125,7 @@ const ROLE_ICON_MAP: Record<RoleId, React.ComponentType<{ className?: string }>>
   executive: UserCheck,
 };
 
-type RoleFilterGroup = 'all' | 'management' | 'operations' | 'store_partner';
-
-const ROLE_GROUP_MAP: Record<RoleId, Exclude<RoleFilterGroup, 'all'>> = {
-  centre_manager: 'management',
-  executive: 'management',
-  finance_reviewer: 'management',
-  leasing_officer: 'management',
-  facilities_lead: 'operations',
-  marketing_lead: 'operations',
-  security_officer: 'operations',
-  store_manager: 'store_partner',
-  contractor: 'store_partner',
-};
+type RoleFilterGroup = 'all' | 'published_leadership' | 'operations_sandbox';
 
 const WORKFLOW_SHIFTS = [
   {
@@ -194,9 +182,9 @@ export function LoginGateway() {
   const [signInOpen, setSignInOpen] = useState(false);
 
   const quickLaunchUsers = useMemo(() => {
-    const priorityOrder: RoleId[] = ['centre_manager', 'facilities_lead', 'store_manager'];
-    return priorityOrder
-      .map((role) => state.users.find((u) => u.role === role))
+    const priorityIds = ['user-centre-mgr', 'user-leasing', 'user-store-mgr'];
+    return priorityIds
+      .map((id) => state.users.find((u) => u.id === id))
       .filter((u): u is NonNullable<typeof u> => Boolean(u));
   }, [state.users]);
 
@@ -208,11 +196,13 @@ export function LoginGateway() {
   const filteredUsers = useMemo(() => {
     const q = roleSearch.trim().toLowerCase();
     return state.users.filter((u) => {
-      if (roleGroup !== 'all' && ROLE_GROUP_MAP[u.role] !== roleGroup) return false;
+      if (roleGroup === 'published_leadership' && !u.isPublishedLeader) return false;
+      if (roleGroup === 'operations_sandbox' && u.isPublishedLeader) return false;
       if (!q) return true;
       return (
         u.name.toLowerCase().includes(q) ||
         u.roleLabel.toLowerCase().includes(q) ||
+        (u.organization ?? '').toLowerCase().includes(q) ||
         u.department.toLowerCase().includes(q) ||
         u.scopeSummary.toLowerCase().includes(q)
       );
@@ -626,9 +616,9 @@ export function LoginGateway() {
                     Published Management &amp; Leasing Contacts
                   </div>
                   <div className="divide-y divide-[#D5E0EC]/65 dark:divide-[#1E3046]">
-                    {NEWMARKET_MANAGEMENT_CONTACTS.map((contact) => (
+                    {NEWMARKET_MANAGEMENT_CONTACTS.slice(0, 5).map((contact) => (
                       <div
-                        key={contact.email}
+                        key={`${contact.role}-${contact.email}`}
                         className="flex items-center justify-between gap-3 text-xs py-2.5 first:pt-0 last:pb-0"
                       >
                         <div className="min-w-0">
@@ -900,10 +890,15 @@ export function LoginGateway() {
                 <div className="inline-flex rounded-[11px] border border-[#D5E0EC] dark:border-[#243952] bg-white/85 dark:bg-[#0D1624]/85 p-1">
                   {(
                     [
-                      { id: 'all', label: 'All (9)' },
-                      { id: 'management', label: 'Management' },
-                      { id: 'operations', label: 'Operations' },
-                      { id: 'store_partner', label: 'Store & Partner' },
+                      { id: 'all', label: `All (${state.users.length})` },
+                      {
+                        id: 'published_leadership',
+                        label: `Published Leadership (${state.users.filter((u) => u.isPublishedLeader).length})`,
+                      },
+                      {
+                        id: 'operations_sandbox',
+                        label: `Operations & Store (${state.users.filter((u) => !u.isPublishedLeader).length})`,
+                      },
                     ] as const
                   ).map((tab) => (
                     <button
@@ -960,8 +955,8 @@ export function LoginGateway() {
                       <span className="inline-flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#9E7438]/12 dark:bg-[#D2B17C]/15 text-[#8C6730] dark:text-[#D2B17C]">
                         <RoleIcon className="h-4 w-4" aria-hidden="true" />
                       </span>
-                      <span className="text-[11px] font-medium text-[#64748B] dark:text-[#8DA2BA]">
-                        {user.department}
+                      <span className="text-[11px] font-medium text-[#64748B] dark:text-[#8DA2BA] text-right">
+                        {user.organization ?? user.department}
                       </span>
                     </div>
 
@@ -972,6 +967,11 @@ export function LoginGateway() {
                       <div className="font-display text-base font-semibold text-[#102033] dark:text-[#F7F0E5]">
                         {user.name}
                       </div>
+                      {user.phone && (
+                        <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8DA2BA]">
+                          {user.phone} · {user.email}
+                        </div>
+                      )}
                       <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6] leading-relaxed">
                         {user.scopeSummary}
                       </p>

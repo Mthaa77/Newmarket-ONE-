@@ -150,10 +150,42 @@ export function CommandPalette({
           }
         }
       }
+
+      // 5. Stakeholder Profiles & Leadership
+      for (const user of state.users) {
+        if (
+          user.name.toLowerCase().includes(q) ||
+          user.roleLabel.toLowerCase().includes(q) ||
+          (user.organization ?? '').toLowerCase().includes(q)
+        ) {
+          list.push({
+            id: `usr-${user.id}`,
+            section: 'Leadership & Profiles',
+            title: `${user.name} · ${user.roleLabel}`,
+            meta: `${user.organization ?? user.department}${user.phone ? ` · ${user.phone}` : ''}`,
+            icon: Compass,
+            onSelect: () => {
+              router.push('/profiles');
+              onClose();
+            },
+          });
+        }
+      }
     }
 
-    // 5. Quick Actions
+    // 6. Quick Actions
     const actions: PaletteItem[] = [
+      {
+        id: 'act-profiles',
+        section: 'Quick Actions',
+        title: 'Inspect Mall Leadership & Profiles',
+        meta: 'View real Newmarket leaders & RBAC permission matrix',
+        icon: Compass,
+        onSelect: () => {
+          router.push('/profiles');
+          onClose();
+        },
+      },
       {
         id: 'act-map-3d',
         section: 'Quick Actions',

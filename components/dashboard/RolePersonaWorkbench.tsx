@@ -262,27 +262,40 @@ export function RolePersonaWorkbench() {
   }
 
   if (activeUser.role === 'marketing_lead') {
+    const isExhibitionsMgr = activeUser.id === 'user-exhibitions';
     return (
       <div className="space-y-6" data-testid="persona-workbench-marketing_lead">
         <SpatialOverviewStage
-          key={activeUser.role}
+          key={activeUser.id}
           defaultLayer="campaigns"
           includeLeasingLayer={false}
           icon={RoleIcon}
           accentBgClass={meta.accentBg}
           accentTextClass={meta.accentText}
-          kicker="Marketing Studio & Atrium Activations Workbench"
-          title={`${activeCampaign?.name ?? 'Seasonal Campaign'} · 3D Twin & Floorplan`}
-          subtitle="Track participating tenants and Atrium Exhibition Courts EX-01 to EX-04 across both 3D spatial massing and the 2D SVG floorplan."
+          kicker={
+            isExhibitionsMgr
+              ? 'Exhibitions Desk (Yvette Pheko) · Promotional Courts 1–4'
+              : 'Marketing Studio (Sihle Makama) · Campaigns & Tenant Promotions'
+          }
+          title={
+            isExhibitionsMgr
+              ? `Atrium Courts EX-01 to EX-04 (${exhibitionBookings.length} Active Bookings)`
+              : `${activeCampaign?.name ?? 'Seasonal Campaign'} · 3D Twin & Floorplan`
+          }
+          subtitle={
+            isExhibitionsMgr
+              ? 'Coordinate Promotional Courts 1–4 schedules, exhibitor contracts, power allocation, and after-hours staging across the Mall concourse.'
+              : 'Track participating tenants and Atrium Exhibition Courts EX-01 to EX-04 across both 3D spatial massing and the 2D SVG floorplan.'
+          }
           headerActions={
             <div className="flex flex-wrap items-center gap-2">
-              <SecondaryButton type="button" onClick={() => router.push('/exhibitions')}>
-                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Courts Calendar</span>
-              </SecondaryButton>
-              <PrimaryButton type="button" onClick={() => router.push('/campaigns')}>
+              <SecondaryButton type="button" onClick={() => router.push('/campaigns')}>
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Marketing Studio</span>
+              </SecondaryButton>
+              <PrimaryButton type="button" onClick={() => router.push('/exhibitions')}>
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Courts Calendar</span>
               </PrimaryButton>
             </div>
           }
@@ -325,23 +338,38 @@ export function RolePersonaWorkbench() {
   }
 
   if (activeUser.role === 'leasing_officer') {
+    const isPrecinctLiaison = activeUser.id === 'user-precinct-liaison';
     return (
       <div className="space-y-6" data-testid="persona-workbench-leasing_officer">
         <SpatialOverviewStage
-          key={activeUser.role}
+          key={activeUser.id}
           defaultLayer="leasing"
           includeLeasingLayer
           icon={RoleIcon}
           accentBgClass={meta.accentBg}
           accentTextClass={meta.accentText}
-          kicker="Leasing Pipeline & Compliance Readiness"
+          kicker={
+            isPrecinctLiaison
+              ? 'Wider Precinct Tenant Liaison (Elmi Jonker van Renssen · Jonker Evolution)'
+              : 'Moolman Group Leasing & Compliance (Hennie van Staden)'
+          }
           title={`${vacantOrFitoutUnits.length} Vacant / Fit-Out Bays & ${expiringLeases.length} Renewals`}
-          subtitle="Explore lease expiry horizons, vacant GLA bays, and fit-out units across the 3D Architectural Twin and 2D floorplan."
+          subtitle={
+            isPrecinctLiaison
+              ? 'Coordinate partner tenant onboarding, wider 77.3 ha Newmarket precinct alignment, and active bay handovers.'
+              : 'Explore lease expiry horizons, vacant GLA bays, and fit-out units across the 3D Architectural Twin and 2D floorplan.'
+          }
           headerActions={
-            <PrimaryButton type="button" onClick={() => router.push('/leasing')}>
-              <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Leasing &amp; Compliance Hub</span>
-            </PrimaryButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <SecondaryButton type="button" onClick={() => router.push('/tenants')}>
+                <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tenants Directory</span>
+              </SecondaryButton>
+              <PrimaryButton type="button" onClick={() => router.push('/leasing')}>
+                <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Leasing &amp; Compliance Hub</span>
+              </PrimaryButton>
+            </div>
           }
           asideSlot={
             <div className="space-y-3">

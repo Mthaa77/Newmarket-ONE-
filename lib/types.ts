@@ -16,6 +16,10 @@ export interface DemoUser {
   roleLabel: string;
   title: string;
   email: string;
+  phone?: string;
+  organization?: string;
+  isPublishedLeader?: boolean;
+  sourceNote?: string;
   propertyIds: string[];
   occupancyId?: string;
   contractorId?: string;

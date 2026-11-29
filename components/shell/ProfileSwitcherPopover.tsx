@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
+  ArrowRight,
   BarChart3,
   Briefcase,
   Building2,
   Check,
   ChevronDown,
   HardHat,
+  Phone,
   ShieldAlert,
   Sparkles,
   Store,
@@ -15,6 +18,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { partitionUsersByProvenance } from '@/lib/profiles';
 import type { DemoUser, RoleId } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +41,7 @@ export const ROLE_META: Record<
     accentBorder: 'border-[#9E7438]/45 dark:border-[#D2B17C]/45',
     hex: '#D2B17C',
     group: 'Leadership',
-    workspaceFocus: 'Full Precinct Command · 66 Units',
+    workspaceFocus: 'Full Precinct Command · 66 Bays',
   },
   executive: {
     icon: UserCheck,
@@ -46,7 +50,7 @@ export const ROLE_META: Record<
     accentBorder: 'border-[#9E7438]/45 dark:border-[#E4C795]/45',
     hex: '#E4C795',
     group: 'Leadership',
-    workspaceFocus: 'Multi-Property Board & KPIs',
+    workspaceFocus: '77.3 ha Precinct & Portfolio KPIs',
   },
   finance_reviewer: {
     icon: BarChart3,
@@ -82,7 +86,7 @@ export const ROLE_META: Record<
     accentBorder: 'border-sky-600/35 dark:border-sky-400/35',
     hex: '#38BDF8',
     group: 'Operations & Leasing',
-    workspaceFocus: 'Vacancies, Renewals & Compliance',
+    workspaceFocus: 'Moolman Leasing & Compliance',
   },
   security_officer: {
     icon: ShieldAlert,
@@ -112,12 +116,6 @@ export const ROLE_META: Record<
     workspaceFocus: 'Assigned Mechanical Work Orders',
   },
 };
-
-const GROUPS: Array<'Leadership' | 'Operations & Leasing' | 'Store & Partner'> = [
-  'Leadership',
-  'Operations & Leasing',
-  'Store & Partner',
-];
 
 interface ProfileSwitcherPopoverProps {
   users: DemoUser[];
@@ -152,8 +150,63 @@ export function ProfileSwitcherPopover({
     };
   }, [open]);
 
+  const { publishedLeadership, operationalSandbox } = useMemo(
+    () => partitionUsersByProvenance(users),
+    [users]
+  );
+
   const activeMeta = ROLE_META[activeUser.role] ?? ROLE_META.centre_manager;
   const ActiveIcon = activeMeta.icon;
+
+  const renderProfileButton = (u: DemoUser) => {
+    const meta = ROLE_META[u.role] ?? ROLE_META.centre_manager;
+    const Icon = meta.icon;
+    const isActive = u.id === activeUser.id;
+    return (
+      <button
+        key={u.id}
+        type="button"
+        data-testid={`switch-profile-${u.id}`}
+        onClick={() => {
+          setOpen(false);
+          onSwitchRole(u.id);
+        }}
+        className={cn(
+          'group text-left rounded-[13px] border p-3 transition-all cursor-pointer flex items-start gap-2.5',
+          isActive
+            ? cn(meta.accentBorder, 'bg-[#FBF7EF] dark:bg-[#152438]')
+            : 'border-[#D5E0EC]/90 dark:border-[#203248] bg-white/70 dark:bg-[#101C2C]/75 hover:border-[#9E7438]/50 dark:hover:border-[#D2B17C]/50'
+        )}
+      >
+        <span
+          className={cn(
+            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px]',
+            meta.accentBg,
+            meta.accentText
+          )}
+        >
+          <Icon className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className={cn('text-[11px] font-semibold truncate', meta.accentText)}>
+              {u.roleLabel}
+            </span>
+            {isActive && (
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            )}
+          </div>
+          <div className="text-xs font-semibold text-[#102033] dark:text-[#F7F0E5] truncate">
+            {u.name}
+          </div>
+          <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate mt-0.5 tabular-nums">
+            {u.organization ?? u.department}
+            {u.phone ? ` · ${u.phone}` : ''}
+          </div>
+        </div>
+      </button>
+    );
+  };
 
   return (
     <div ref={containerRef} className="relative">
@@ -165,7 +218,7 @@ export function ProfileSwitcherPopover({
         aria-expanded={open}
         aria-label={`Active profile: ${activeUser.roleLabel} (${activeUser.name}). Switch stakeholder profile`}
         className={cn(
-          'flex items-center gap-2 rounded-[11px] border px-2.5 py-1.5 text-left transition-all cursor-pointer max-w-[205px] sm:max-w-[250px]',
+          'flex items-center gap-2 rounded-[11px] border px-2.5 py-1.5 text-left transition-all cursor-pointer max-w-[215px] sm:max-w-[260px]',
           'border-[#DCE4EC] dark:border-[#2C4058] bg-[#F5F7FA] dark:bg-[#142234] hover:border-[#9E7438]/60 dark:hover:border-[#D2B17C]/60'
         )}
       >
@@ -180,14 +233,14 @@ export function ProfileSwitcherPopover({
         </span>
         <span className="min-w-0 flex-1 hidden sm:block">
           <span className="block text-[11px] font-semibold text-[#14283C] dark:text-[#F7F0E5] leading-tight truncate">
-            {activeUser.roleLabel}
+            {activeUser.name}
           </span>
           <span className="block text-[10px] text-[#64748B] dark:text-[#8DA2BA] leading-tight truncate">
-            {activeUser.name}
+            {activeUser.roleLabel} · {activeUser.organization ?? 'Mall at Newmarket'}
           </span>
         </span>
         <span className="sm:hidden text-xs font-medium text-[#14283C] dark:text-[#F7F0E5] truncate">
-          {activeUser.roleLabel}
+          {activeUser.name.split(' ')[0]}
         </span>
         <ChevronDown
           className={cn(
@@ -207,7 +260,7 @@ export function ProfileSwitcherPopover({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-16 sm:top-full sm:mt-2 z-50 sm:w-[560px] max-h-[78vh] overflow-y-auto rounded-[20px] border border-[#D5E0EC] dark:border-[#263C56] bg-white/98 dark:bg-[#0D1624]/98 backdrop-blur-2xl shadow-[0_24px_70px_-18px_rgba(0,0,0,0.5)] p-4 space-y-4"
+            className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-16 sm:top-full sm:mt-2 z-50 sm:w-[600px] max-h-[80vh] overflow-y-auto rounded-[20px] border border-[#D5E0EC] dark:border-[#263C56] bg-white/98 dark:bg-[#0D1624]/98 backdrop-blur-2xl shadow-[0_24px_70px_-18px_rgba(0,0,0,0.5)] p-4 space-y-4"
           >
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#D5E0EC]/80 dark:border-[#203248]">
               <div>
@@ -215,72 +268,48 @@ export function ProfileSwitcherPopover({
                   Switch Stakeholder Profile ({users.length})
                 </div>
                 <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
-                  Each persona mounts its own permission boundaries and operational workbench.
+                  Verified Mall at Newmarket &amp; precinct leadership paired with POPIA-isolated operational portals.
                 </div>
               </div>
             </div>
 
             <div className="space-y-4">
-              {GROUPS.map((group) => {
-                const groupUsers = users.filter((u) => ROLE_META[u.role]?.group === group);
-                return (
-                  <div key={group} className="space-y-2">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#8DA2BA]">
-                      {group}
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {groupUsers.map((u) => {
-                        const meta = ROLE_META[u.role];
-                        const Icon = meta.icon;
-                        const isActive = u.id === activeUser.id;
-                        return (
-                          <button
-                            key={u.id}
-                            type="button"
-                            data-testid={`switch-profile-${u.role}`}
-                            onClick={() => {
-                              setOpen(false);
-                              onSwitchRole(u.id);
-                            }}
-                            className={cn(
-                              'group text-left rounded-[13px] border p-3 transition-all cursor-pointer flex items-start gap-2.5',
-                              isActive
-                                ? cn(meta.accentBorder, 'bg-[#FBF7EF] dark:bg-[#152438]')
-                                : 'border-[#D5E0EC]/90 dark:border-[#203248] bg-white/70 dark:bg-[#101C2C]/75 hover:border-[#9E7438]/50 dark:hover:border-[#D2B17C]/50'
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px]',
-                                meta.accentBg,
-                                meta.accentText
-                              )}
-                            >
-                              <Icon className="h-4 w-4" aria-hidden="true" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className={cn('text-[11px] font-semibold truncate', meta.accentText)}>
-                                  {u.roleLabel}
-                                </span>
-                                {isActive && (
-                                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                                )}
-                              </div>
-                              <div className="text-xs font-semibold text-[#102033] dark:text-[#F7F0E5] truncate">
-                                {u.name}
-                              </div>
-                              <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate mt-0.5">
-                                {meta.workspaceFocus}
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8C6730] dark:text-[#D2B17C]">
+                  <span>Published Mall &amp; Precinct Leadership ({publishedLeadership.length})</span>
+                  <span className="font-mono font-normal normal-case text-[#64748B] dark:text-[#8DA2BA]">
+                    Dossier Verified
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {publishedLeadership.map(renderProfileButton)}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#8DA2BA]">
+                  <span>Operational, Store &amp; Partner Roles ({operationalSandbox.length})</span>
+                  <span className="font-normal normal-case">Role Sandbox</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {operationalSandbox.map(renderProfileButton)}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#D5E0EC]/80 dark:border-[#203248] flex items-center justify-between gap-3 text-xs">
+              <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#8DA2BA] tabular-nums">
+                <Phone className="h-3 w-3 text-[#8C6730] dark:text-[#D2B17C]" aria-hidden="true" />
+                <span>Centre Reception: 011 907 1000</span>
+              </span>
+              <Link
+                href="/profiles"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center gap-1 font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline whitespace-nowrap"
+              >
+                <span>Open Profiles &amp; RBAC Directory</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
           </motion.div>
         )}

@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
+  NEWMARKET_HISTORICAL_MILESTONES,
   NEWMARKET_MANAGEMENT_CONTACTS,
   NEWMARKET_PRECINCT_DESTINATIONS,
   NEWMARKET_PROPERTY_FACTS,
@@ -47,6 +48,7 @@ import {
   getVisibleTickets,
 } from '@/lib/domain';
 import { evaluateTicketSlaState } from '@/lib/maintenance-alerts';
+import { getEscalationContactsForRole, getRoleDashboardDescriptor } from '@/lib/profiles';
 import { useAppStore } from '@/lib/store';
 import { SlaAlertMonitorStrip } from '@/components/maintenance/SlaAlertMonitorStrip';
 import {
@@ -229,6 +231,7 @@ export function CommandCentre() {
 
   const roleMeta = ROLE_META[activeUser.role] ?? ROLE_META.centre_manager;
   const ActiveRoleIcon = roleMeta.icon;
+  const descriptor = getRoleDashboardDescriptor(activeUser, kpis, slaAlerts.length);
 
   return (
     <div className="space-y-6">
@@ -247,69 +250,76 @@ export function CommandCentre() {
                 </span>
                 <span aria-hidden="true" className="text-[#94A3B8]">·</span>
                 <span className="text-[#8C6730] dark:text-[#D2B17C] font-medium">
-                  {activeProperty.name}
+                  {activeUser.organization ?? activeProperty.name}
                 </span>
                 <span aria-hidden="true" className="text-[#94A3B8]">·</span>
-                <span className="text-[#4A5B6E] dark:text-[#9CB0C6]">{roleMeta.workspaceFocus}</span>
+                <span className="text-[#4A5B6E] dark:text-[#9CB0C6]">
+                  {activeUser.isPublishedLeader ? 'Published Leadership' : 'Operational Sandbox'}
+                </span>
               </div>
 
               <h1 className="font-display text-3xl sm:text-[38px] leading-[1.08] tracking-tight font-semibold text-[#102033] dark:text-[#F7F0E5] text-balance">
-                Good morning, {activeUser.name}
+                {descriptor.greetingPrefix} {activeUser.name}
               </h1>
 
               <p className="text-sm text-[#4A5B6E] dark:text-[#B8C7D8] max-w-2xl leading-relaxed">
-                {activeUser.scopeSummary.replace(/\.$/, '')}. Live centre command across{' '}
-                {kpis.totalRentableUnits} mapped bays ({NEWMARKET_PROPERTY_FACTS.directoryEntriesCount}{' '}
-                storefront listings) as at {formatDateTimeZA(state.demoClockIso)}.
+                {descriptor.summary}
               </p>
+
+              <div className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8DA2BA]">
+                {descriptor.escalationNote} · {formatDateTimeZA(state.demoClockIso)}
+              </div>
             </div>
 
             <div className="space-y-4">
-              {/* Hairline Property Benchmark Strip */}
+              {/* Hairline Role-Adaptive Benchmark Strip */}
               <div className="grid grid-cols-3 border-y border-[#DAE2EB] dark:border-[#22344A] divide-x divide-[#DAE2EB] dark:divide-[#22344A] py-2.5 text-xs">
-                <div className="pr-3">
-                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Mapped Bays</div>
-                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
-                    {kpis.totalRentableUnits}
+                {descriptor.benchmarks.map((bench, idx) => (
+                  <div
+                    key={bench.label}
+                    className={cn(idx === 0 ? 'pr-3' : idx === 1 ? 'px-3' : 'pl-3')}
+                  >
+                    <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate">
+                      {bench.label}
+                    </div>
+                    <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5] truncate">
+                      {bench.value}
+                    </div>
                   </div>
-                </div>
-                <div className="px-3">
-                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Published GLA</div>
-                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
-                    {formatSqm(NEWMARKET_PROPERTY_FACTS.publishedGlaSqm)}
-                  </div>
-                </div>
-                <div className="pl-3">
-                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Free Parking</div>
-                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
-                    {NEWMARKET_PROPERTY_FACTS.freeParkingBays.toLocaleString('en-ZA')} bays
-                  </div>
-                </div>
+                ))}
               </div>
 
               {/* Focused Action Row */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <PrimaryButton
                   type="button"
-                  onClick={() => router.push('/maintenance')}
+                  onClick={() => router.push(descriptor.primaryCtaHref)}
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Log Maintenance Fault</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{descriptor.primaryCtaLabel}</span>
                 </PrimaryButton>
                 <SecondaryButton
                   type="button"
-                  onClick={() => setGuidedStep(0)}
+                  onClick={() => router.push(descriptor.secondaryCtaHref)}
                 >
-                  <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Guided Showcase</span>
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                  <span>{descriptor.secondaryCtaLabel}</span>
                 </SecondaryButton>
                 <button
                   type="button"
+                  onClick={() => setGuidedStep(0)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium text-[#102033] dark:text-[#F7F0E5] hover:text-[#9E7438] dark:hover:text-[#D2B17C] hover:underline cursor-pointer whitespace-nowrap"
+                >
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Guided Tour</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => openOnboarding('welcome')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#102033] dark:text-[#F7F0E5] hover:text-[#9E7438] dark:hover:text-[#D2B17C] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2 py-2 text-xs font-medium text-[#4A5B6E] dark:text-[#9CB0C6] hover:text-[#9E7438] dark:hover:text-[#D2B17C] hover:underline cursor-pointer whitespace-nowrap"
                 >
                   <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Onboarding Guide</span>
+                  <span>Onboarding</span>
                 </button>
               </div>
             </div>
@@ -331,7 +341,7 @@ export function CommandCentre() {
               <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2 text-[#F7F0E5]">
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6C792]">
-                    Alberton Regional Convenience Precinct
+                    {descriptor.kicker}
                   </div>
                   <div className="font-display text-sm font-semibold tabular-nums">
                     {kpis.occupiedUnits} Active Stores · {kpis.vacantUnits} Available / Fit-Out
@@ -866,7 +876,7 @@ export function CommandCentre() {
         </SurfaceCard>
       </div>
 
-      {/* Centre Governance, Trading Hours & Broader Precinct Context */}
+        {/* Centre Governance, Trading Hours & Broader Precinct Context */}
       <SurfaceCard glass className="p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#DAE2EB] dark:border-[#22344A]">
           <div>
@@ -874,18 +884,26 @@ export function CommandCentre() {
               Centre Profile, Trading Hours &amp; Precinct Governance
             </h2>
             <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6]">
-              Published Mall at Newmarket facts paired with wider {NEWMARKET_PROPERTY_FACTS.precinctLandHa} ha Newmarket Park precinct boundaries.
+              {NEWMARKET_PROPERTY_FACTS.dossierVersion} · Multi-source published GLA (42,488–43,776.65 m²) paired with wider {NEWMARKET_PROPERTY_FACTS.precinctLandHa} ha Newmarket Park precinct boundaries.
             </p>
           </div>
-          <a
-            href={NEWMARKET_PROPERTY_FACTS.websiteUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline shrink-0"
-          >
-            <span>mallatnewmarket.co.za</span>
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <Link
+              href="/tenants?view=precinct"
+              className="text-xs font-semibold text-[#102033] dark:text-[#F7F0E5] hover:text-[#8C6730] dark:hover:text-[#D2B17C] transition-colors"
+            >
+              Full Dossier &amp; Governance →
+            </Link>
+            <a
+              href={NEWMARKET_PROPERTY_FACTS.websiteUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline"
+            >
+              <span>mallatnewmarket.co.za</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-5">
@@ -923,17 +941,30 @@ export function CommandCentre() {
                 </div>
               ))}
             </div>
+
+            <div className="pt-2 border-t border-[#DAE2EB]/80 dark:border-[#22344A] text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
+              <span className="font-semibold text-[#102033] dark:text-[#F7F0E5]">Latest milestone:</span>{' '}
+              {NEWMARKET_HISTORICAL_MILESTONES[NEWMARKET_HISTORICAL_MILESTONES.length - 2]?.event}
+            </div>
           </div>
 
           {/* Centre Management & Leasing Contacts */}
           <div className="lg:col-span-5 space-y-2.5 text-xs">
-            <div className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
-              Published Management &amp; Leasing Directory
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
+                Published Management &amp; Leasing Contacts
+              </span>
+              <Link
+                href="/tenants?view=precinct"
+                className="text-[11px] text-[#8C6730] dark:text-[#D2B17C] hover:underline whitespace-nowrap"
+              >
+                All {NEWMARKET_MANAGEMENT_CONTACTS.length} contacts →
+              </Link>
             </div>
             <div className="divide-y divide-[#DAE2EB] dark:divide-[#22344A] border-y border-[#DAE2EB] dark:border-[#22344A]">
-              {NEWMARKET_MANAGEMENT_CONTACTS.map((contact) => (
+              {NEWMARKET_MANAGEMENT_CONTACTS.slice(0, 5).map((contact) => (
                 <div
-                  key={contact.email}
+                  key={`${contact.role}-${contact.email}`}
                   className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
@@ -959,11 +990,16 @@ export function CommandCentre() {
 
           {/* Wider Precinct Nodes Excluded from Mall GLA */}
           <div className="lg:col-span-3 space-y-2 text-xs">
-            <div className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
-              Wider Precinct (Non-Mall GLA)
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
+                Wider Precinct (Non-Mall GLA)
+              </span>
+              <span className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] tabular-nums">
+                {NEWMARKET_PRECINCT_DESTINATIONS.length} nodes
+              </span>
             </div>
             <ul className="space-y-2">
-              {NEWMARKET_PRECINCT_DESTINATIONS.slice(0, 4).map((dest) => (
+              {NEWMARKET_PRECINCT_DESTINATIONS.slice(1, 6).map((dest) => (
                 <li
                   key={dest.name}
                   className="pb-2 border-b border-[#DAE2EB]/70 dark:border-[#22344A] last:border-0 last:pb-0"
@@ -1012,7 +1048,7 @@ function RetailerPortalHome() {
     <div className="space-y-6" data-testid="persona-workbench-store_manager">
       <SurfaceCard
         glass
-        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#EAF7F3]/92 dark:from-[#0F1D2E] dark:to-[#13293A] border-[#D5E0EC] dark:border-[#283E58]"
+        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#EAF7F3]/92 dark:from-[#0F1D2E]/96 dark:via-[#112337]/95 dark:to-[#102935]/96 border-[#D5E0EC] dark:border-[#283E58]"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
@@ -1201,6 +1237,45 @@ function RetailerPortalHome() {
           })}
         </SurfaceCard>
       </div>
+
+      {/* Published Mall Management Escalation Contacts for Tenants */}
+      <SurfaceCard glass className="p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#DAE2EB] dark:border-[#22344A]">
+          <div>
+            <h2 className="font-display text-base font-semibold text-[#102033] dark:text-[#F7F0E5]">
+              Mall at Newmarket Management Contacts
+            </h2>
+            <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6]">
+              Direct centre leadership lines for store notices, promotions, exhibitions, and lease enquiries.
+            </p>
+          </div>
+          <Link href="/profiles" className="text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline whitespace-nowrap">
+            All Leadership Profiles →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          {getEscalationContactsForRole('store_manager').map((contact) => (
+            <div
+              key={`${contact.role}-${contact.name}`}
+              className="rounded-[12px] border border-[#DAE2EB]/90 dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 p-3.5 space-y-1"
+            >
+              <div className="text-[11px] font-semibold text-[#8C6730] dark:text-[#D2B17C]">
+                {contact.role}
+              </div>
+              <div className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
+                {contact.name}
+              </div>
+              <div className="text-[11px] font-medium tabular-nums text-[#102033] dark:text-[#E2ECF5]">
+                {contact.phone}
+              </div>
+              <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate">
+                {contact.email}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SurfaceCard>
     </div>
   );
 }
@@ -1219,7 +1294,7 @@ function ContractorPortalHome() {
     <div className="space-y-6" data-testid="persona-workbench-contractor">
       <SurfaceCard
         glass
-        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#FFF5EC]/92 dark:from-[#0F1D2E] dark:to-[#1F2536] border-[#D5E0EC] dark:border-[#283E58]"
+        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#FFF5EC]/92 dark:from-[#0F1D2E]/96 dark:via-[#152132]/95 dark:to-[#1C2232]/96 border-[#D5E0EC] dark:border-[#283E58]"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
@@ -1350,6 +1425,45 @@ function ContractorPortalHome() {
           );
         })}
       </div>
+
+      {/* Published Mall Management & After-Hours Staging Contacts */}
+      <SurfaceCard glass className="p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#DAE2EB] dark:border-[#22344A]">
+          <div>
+            <h2 className="font-display text-base font-semibold text-[#102033] dark:text-[#F7F0E5]">
+              Centre Site Control &amp; After-Hours Staging Contacts
+            </h2>
+            <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6]">
+              Escalation lines for service-yard access, hot-work sign-off, and completion verification.
+            </p>
+          </div>
+          <Link href="/profiles" className="text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C] hover:underline whitespace-nowrap">
+            Leadership Directory →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          {getEscalationContactsForRole('contractor').map((contact) => (
+            <div
+              key={`${contact.role}-${contact.name}`}
+              className="rounded-[12px] border border-[#DAE2EB]/90 dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 p-3.5 space-y-1"
+            >
+              <div className="text-[11px] font-semibold text-[#8C6730] dark:text-[#D2B17C]">
+                {contact.role}
+              </div>
+              <div className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
+                {contact.name}
+              </div>
+              <div className="text-[11px] font-medium tabular-nums text-[#102033] dark:text-[#E2ECF5]">
+                {contact.phone}
+              </div>
+              <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] truncate">
+                {contact.email}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SurfaceCard>
     </div>
   );
 }

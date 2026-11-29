@@ -31,7 +31,7 @@ import {
   type CloudOperationSummary,
   type CloudUserProfile,
 } from './firebase-sync';
-import { createInitialDemoState } from './seed-data';
+import { createInitialDemoState, DEMO_USERS } from './seed-data';
 import type {
   Announcement,
   AppState,
@@ -349,6 +349,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         document.documentElement.classList.add('dark');
       }
 
+      const reconciledUsers = DEMO_USERS;
+      const validActiveUserId = reconciledUsers.some((u) => u.id === loaded.activeUserId)
+        ? loaded.activeUserId
+        : 'user-centre-mgr';
+
       const initialSweep = buildAutomatedSlaNotifications({
         tickets: loaded.tickets,
         existingNotifications: loaded.notifications,
@@ -362,6 +367,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setDismissedSlaAlertIds(loadedDismissed);
       setState({
         ...loaded,
+        users: reconciledUsers,
+        activeUserId: validActiveUserId,
         notifications: initialSweep.notifications,
       });
       hasHydratedSlaRef.current = true;

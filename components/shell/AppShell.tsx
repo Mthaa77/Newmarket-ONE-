@@ -27,6 +27,7 @@ import {
   Store,
   Sun,
   UploadCloud,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -202,6 +203,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         label: 'Documents',
         shortLabel: 'Docs',
         icon: FolderOpen,
+        visible: true,
+      },
+      {
+        href: '/profiles',
+        label: 'Profiles & Leadership',
+        shortLabel: 'Profiles',
+        icon: Users,
         visible: true,
       },
       {
@@ -431,23 +439,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             {!collapsed && (
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#14283C] dark:text-[#F7F0E5] truncate">
+              <Link href="/profiles" className="min-w-0 flex-1 group">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#14283C] dark:text-[#F7F0E5] group-hover:text-[#8C6730] dark:group-hover:text-[#D2B17C] truncate transition-colors">
                   {authMode === 'google' && (
                     <Cloud className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden="true" />
                   )}
                   <span className="truncate">
                     {authMode === 'google' && googleAccount
                       ? googleAccount.displayName
-                      : `${activeUser.name.split(' ')[0]} (Demo)`}
+                      : activeUser.name}
                   </span>
                 </div>
                 <div className="text-[10px] text-[#64748B] dark:text-[#8DA2BA] truncate">
                   {authMode === 'google' && googleAccount
                     ? googleAccount.email
-                    : activeUser.roleLabel}
+                    : `${activeUser.roleLabel} · View Profiles`}
                 </div>
-              </div>
+              </Link>
             )}
             <button
               type="button"

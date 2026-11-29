@@ -245,16 +245,16 @@ export function FeatureHero({
           </p>
 
           {highlights.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+            <div className="grid grid-cols-2 gap-y-3 gap-x-4 py-2.5 sm:py-0 sm:gap-0 sm:inline-grid sm:grid-flow-col sm:auto-cols-fr border-y border-[#DAE2EB]/90 dark:border-[#22344A] sm:divide-x divide-[#DAE2EB]/90 dark:divide-[#22344A]">
               {highlights.map((item) => (
                 <div
                   key={item.label}
-                  className="border-l-2 border-[#D2B17C]/60 pl-3 py-0.5"
+                  className="sm:py-2.5 sm:px-5 first:sm:pl-0 last:sm:pr-0"
                 >
-                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
+                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6] whitespace-nowrap">
                     {item.label}
                   </div>
-                  <div className="font-display text-lg font-semibold text-[#102033] dark:text-[#F7F0E5] tabular-nums leading-snug">
+                  <div className="font-display text-lg font-semibold text-[#102033] dark:text-[#F7F0E5] tabular-nums leading-snug mt-0.5">
                     {typeof item.numericValue === 'number' ? (
                       <AnimatedCounter
                         value={item.numericValue}
