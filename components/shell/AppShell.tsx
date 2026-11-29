@@ -41,6 +41,7 @@ import { BrandLogoMark, Drawer, StatusLabel } from '@/components/ui/primitives';
 import { GuidedTour } from './GuidedTour';
 import { InteractiveOnboarding } from './InteractiveOnboarding';
 import { CommandPalette } from './CommandPalette';
+import { PersonaTransitionOverlay } from './PersonaTransitionOverlay';
 
 interface NavItem {
   href: string;
@@ -854,6 +855,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <GuidedTour />
       <InteractiveOnboarding />
+      <PersonaTransitionOverlay />
       <Toaster richColors theme={theme} position="bottom-right" />
     </div>
   );

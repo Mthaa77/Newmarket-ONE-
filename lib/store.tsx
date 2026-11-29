@@ -550,6 +550,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ? prev.activePropertyId
               : target.propertyIds[0],
           }));
+          window.dispatchEvent(
+            new CustomEvent('newmarket:persona-transition', { detail: target })
+          );
           toast.success(`Entered Demo Workspace as ${target.roleLabel}`, {
             description: `${target.name} · ${target.scopeSummary}`,
           });

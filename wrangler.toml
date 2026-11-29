@@ -1,0 +1,12 @@
+name = "newmarket-one-cloudflare"
+compatibility_date = "2026-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[site]
+bucket = ".next"
+
+[vars]
+ENVIRONMENT = "production"
+APP_NAME = "NEWMARKET ONE"
+CENTRE_NAME = "Mall at Newmarket"
+CENTRE_LOCATION = "Alberton, South Africa"

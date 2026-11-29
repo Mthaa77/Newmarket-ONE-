@@ -6,10 +6,12 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Download,
   FileText,
   MapPin,
   Plus,
 } from 'lucide-react';
+import { generateNewmarketPdf } from '@/lib/pdf-export';
 import {
   can,
   DEMO_TODAY,
@@ -170,6 +172,31 @@ export function LeasingCompliance() {
     setCertError(null);
   };
 
+  const handleExportCompliancePdf = async () => {
+    await generateNewmarketPdf({
+      title: 'Lease Milestones & Statutory Compliance Audit',
+      subtitle: `${activeProperty.name} — Lease Expiry & Safety Certificates`,
+      centreName: activeProperty.name,
+      metadata: [
+        { label: 'Active Leases', value: String(activeOccs.length) },
+        { label: 'Vacant Units', value: String(kpis.vacantUnits) },
+        { label: 'Certs Due Attention', value: String(attentionCertsCount) },
+        { label: 'Total Scoped Certs', value: String(scopedCerts.length) },
+      ],
+      sections: [
+        {
+          heading: 'Leasing Horizon & Vacancies',
+          body: `Mall at Newmarket maintains ${activeOccs.length} active retail leases across ${activeProperty.name}. There are currently ${kpis.vacantUnits} vacant or fit-out units available for prospective national tenants.`,
+        },
+        {
+          heading: 'Statutory Compliance Status',
+          body: `All electrical COC, public liability, fire equipment, and hygiene certificates are monitored through the Carter Retail OS compliance vault. ${attentionCertsCount} certificates require immediate renewal or underwriter review.`,
+        },
+      ],
+      filename: `Newmarket_Leasing_Compliance_Audit.pdf`,
+    });
+  };
+
   return (
     <div className="space-y-6">
       <FeatureHero
@@ -184,17 +211,23 @@ export function LeasingCompliance() {
           { label: 'Certs Due Attention', numericValue: attentionCertsCount },
         ]}
         actions={
-          <PrimaryButton
-            type="button"
-            onClick={() => {
-              resetCertModal();
-              setCertOpen(true);
-            }}
-            disabled={activeOccs.length === 0}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Submit Compliance Cert</span>
-          </PrimaryButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <SecondaryButton type="button" onClick={() => void handleExportCompliancePdf()}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Export PDF Audit</span>
+            </SecondaryButton>
+            <PrimaryButton
+              type="button"
+              onClick={() => {
+                resetCertModal();
+                setCertOpen(true);
+              }}
+              disabled={activeOccs.length === 0}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Submit Compliance Cert</span>
+            </PrimaryButton>
+          </div>
         }
       />
 

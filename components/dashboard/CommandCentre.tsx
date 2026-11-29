@@ -60,6 +60,8 @@ import {
   SurfaceCard,
 } from '@/components/ui/primitives';
 import { AtriumHeroSvg } from './AtriumHeroSvg';
+import { SustainabilityMonitor } from './SustainabilityMonitor';
+import { AlertsAndMarketingOverview } from './AlertsAndMarketingOverview';
 
 const TurnoverFootfallChart = dynamic(
   () => import('./CommandCentreCharts').then((m) => m.TurnoverFootfallChart),
@@ -623,6 +625,12 @@ export function CommandCentre() {
           </div>
         </SurfaceCard>
       </div>
+
+      {/* Sustainability Monitor Widget */}
+      <SustainabilityMonitor />
+
+      {/* Alerts & Marketing Overview Section */}
+      <AlertsAndMarketingOverview />
 
       {/* Operational Queues & Activity Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

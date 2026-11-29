@@ -29,6 +29,7 @@ import {
   formatZAR,
 } from '@/lib/domain';
 import { useAppStore } from '@/lib/store';
+import { generateNewmarketPdf } from '@/lib/pdf-export';
 import { computeTurnoverVatAmounts } from '@/lib/submission';
 import type { SalesReturnStatus } from '@/lib/types';
 import { FeatureHero } from '@/components/ui/FeatureHero';
@@ -551,12 +552,38 @@ export function RetailIntelligence() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPdf = async () => {
+    if (!activePeriod) return;
+    await generateNewmarketPdf({
+      title: `Retail Intelligence & Turnover Report (${activePeriod.label})`,
+      subtitle: `${activeProperty.name} — Confidential ZAR Sales & Footfall Summary`,
+      centreName: activeProperty.name,
+      metadata: [
+        { label: 'Published Centre GLA', value: formatSqm(activeProperty.totalGlaSqm) },
+        { label: 'Approved Turnover', value: formatZAR(stats.totalApprovedCents) },
+        { label: 'Reporting Completion', value: `${stats.completionPct}%` },
+        { label: 'Missing Returns', value: `${stats.missingCount} stores` },
+      ],
+      sections: [
+        {
+          heading: 'Executive Turnover Summary',
+          body: `Monthly turnover verification across ${activeProperty.name} for ${activePeriod.label}. Total approved turnover stands at ${formatZAR(stats.totalApprovedCents)} with ${stats.approvedCount} of ${stats.totalExpected} store returns successfully verified by finance.`,
+        },
+        {
+          heading: 'Category Sales Breakdown',
+          body: categoryChartData.map((c) => `${c.category}: R${c.turnoverM}M (${c.densityR} R/m²)`).join(' · '),
+        },
+      ],
+      filename: `Newmarket_Turnover_Report_${activePeriod.monthKey}.pdf`,
+    });
+  };
+
   return (
     <div className="space-y-6">
       <FeatureHero
         kicker={`${activeProperty.name} · Confidential ZAR Intelligence`}
         title="Retail Intelligence & Turnover Verification"
-        description="Track monthly reporting completion, verify submitted ZAR returns, inspect category trading density (R/m²), and export formula-safe CSV reports."
+        description="Track monthly reporting completion, verify submitted ZAR returns, inspect category trading density (R/m²), and export formula-safe CSV & branded PDF reports."
         illustration="reporting"
         onboardingTrack="store_submissions"
         highlights={[
@@ -579,10 +606,16 @@ export function RetailIntelligence() {
               ))}
             </select>
             {canExport && (
-              <SecondaryButton type="button" onClick={handleExportCsv}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Export CSV</span>
-              </SecondaryButton>
+              <>
+                <SecondaryButton type="button" onClick={handleExportCsv}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Export CSV</span>
+                </SecondaryButton>
+                <PrimaryButton type="button" onClick={() => void handleExportPdf()}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>Export PDF</span>
+                </PrimaryButton>
+              </>
             )}
           </div>
         }
