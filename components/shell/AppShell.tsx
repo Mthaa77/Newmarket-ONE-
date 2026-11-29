@@ -27,7 +27,6 @@ import {
   Store,
   Sun,
   UploadCloud,
-  UserCheck,
   Wrench,
   X,
 } from 'lucide-react';
@@ -42,6 +41,7 @@ import { GuidedTour } from './GuidedTour';
 import { InteractiveOnboarding } from './InteractiveOnboarding';
 import { CommandPalette } from './CommandPalette';
 import { PersonaTransitionOverlay } from './PersonaTransitionOverlay';
+import { ProfileSwitcherPopover } from './ProfileSwitcherPopover';
 
 interface NavItem {
   href: string;
@@ -580,25 +580,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            {/* Simulated Role Switcher */}
-            <div className="flex items-center gap-1.5 rounded-[11px] border border-[#DCE4EC] dark:border-[#2C4058] bg-[#F5F7FA] dark:bg-[#142234] px-2 sm:px-2.5 py-1.5 min-w-0">
-              <UserCheck className="h-3.5 w-3.5 text-[#8C6730] dark:text-[#D2B17C] shrink-0" aria-hidden="true" />
-              <label htmlFor="role-switcher" className="sr-only">
-                Simulated Demo Role
-              </label>
-              <select
-                id="role-switcher"
-                value={activeUser.id}
-                onChange={(e) => switchRole(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[#14283C] dark:text-[#F7F0E5] focus:outline-none cursor-pointer max-w-[148px] sm:max-w-none truncate"
-              >
-                {state.users.map((u) => (
-                  <option key={u.id} value={u.id} className="bg-white dark:bg-[#121E2D]">
-                    {u.roleLabel} · {u.name.split(' ')[0]}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Interactive Stakeholder Profile Switcher */}
+            <ProfileSwitcherPopover
+              users={state.users}
+              activeUser={activeUser}
+              onSwitchRole={switchRole}
+            />
 
             {/* Notifications Drawer Trigger */}
             <button

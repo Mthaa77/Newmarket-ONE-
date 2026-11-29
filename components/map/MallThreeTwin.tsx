@@ -37,6 +37,7 @@ interface MallThreeTwinProps {
   layer?: 'occupancy' | 'maintenance' | 'leasing' | 'campaigns';
   selectedUnitId: string | null;
   onSelectUnit: (unitId: string) => void;
+  compact?: boolean;
 }
 
 type CameraPreset = 'overview' | 'west' | 'central' | 'east' | 'south';
@@ -264,6 +265,7 @@ export function MallThreeTwin({
   layer = 'occupancy',
   selectedUnitId,
   onSelectUnit,
+  compact = false,
 }: MallThreeTwinProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const onSelectRef = useRef(onSelectUnit);
@@ -276,7 +278,7 @@ export function MallThreeTwin({
   const focusUnitRef = useRef<((unitId: string) => void) | null>(null);
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(!compact);
   const [activePreset, setActivePreset] = useState<CameraPreset>('overview');
   const [massingMode, setMassingMode] = useState<MassingMode>('architectural');
   const [manualFinishOverride, setManualFinishOverride] = useState<{
@@ -1148,13 +1150,16 @@ export function MallThreeTwin({
     const onResize = () => {
       if (!container || disposed) return;
       const w = Math.max(container.clientWidth, 320);
-      const h = Math.max(container.clientHeight, 420);
+      const h = Math.max(container.clientHeight, 360);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       requestRender();
     };
     window.addEventListener('resize', onResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
+    resizeObserver?.observe(container);
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -1168,6 +1173,7 @@ export function MallThreeTwin({
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', onResize);
+      resizeObserver?.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('change', requestRender);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
@@ -1217,7 +1223,13 @@ export function MallThreeTwin({
   return (
     <div className="space-y-0 rounded-[20px] overflow-hidden border border-[#CBD5E1] dark:border-[#243952] shadow-lg bg-[#F4F7FA]">
       {/* 3D Architectural Canvas Viewport */}
-      <div className="relative w-full h-[500px] xl:h-[540px] bg-[#F4F7FA]">
+      <div
+        className={
+          compact
+            ? 'relative w-full h-[420px] xl:h-[480px] bg-[#F4F7FA]'
+            : 'relative w-full h-[500px] xl:h-[540px] bg-[#F4F7FA]'
+        }
+      >
         <div
           ref={mountRef}
           data-testid="mall-3d-canvas"
@@ -1391,7 +1403,11 @@ export function MallThreeTwin({
                 <button
                   type="button"
                   onClick={() => setLegendOpen((v) => !v)}
-                  className="text-[11px] text-[#D2B17C] hover:underline cursor-pointer lg:hidden"
+                  className={
+                    compact
+                      ? 'text-[11px] text-[#D2B17C] hover:underline cursor-pointer'
+                      : 'text-[11px] text-[#D2B17C] hover:underline cursor-pointer lg:hidden'
+                  }
                 >
                   {legendOpen ? 'Hide A–H Key' : 'Show A–H Key'}
                 </button>

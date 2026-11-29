@@ -19,6 +19,8 @@ import {
 import { SERVICE_INTEGRATION_BLUEPRINT } from '@/lib/adapters';
 import { computePropertyKPIs, formatSqm, formatZAR } from '@/lib/domain';
 import { useAppStore } from '@/lib/store';
+import { cn } from '@/lib/utils';
+import { ROLE_META } from '@/components/shell/ProfileSwitcherPopover';
 import { FeatureHero } from '@/components/ui/FeatureHero';
 import {
   DangerButton,
@@ -212,28 +214,47 @@ export function SettingsPortfolio() {
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {state.users.map((u) => {
             const isActive = u.id === activeUser.id;
+            const roleMeta = ROLE_META[u.role] ?? ROLE_META.centre_manager;
+            const RoleIcon = roleMeta.icon;
             return (
               <button
                 key={u.id}
                 type="button"
+                data-testid={`settings-switch-profile-${u.role}`}
                 onClick={() => switchRole(u.id)}
-                className={`text-left rounded-[14px] border p-4 transition-colors cursor-pointer ${
+                className={cn(
+                  'text-left rounded-[14px] border p-4 transition-all cursor-pointer flex items-start gap-3',
                   isActive
-                    ? 'border-[#8C6730] dark:border-[#D2B17C] bg-[#FBF8F3] dark:bg-[#17263A]'
-                    : 'border-[#DCE4EC] dark:border-[#24364C] hover:border-[#D2B17C]/50'
-                }`}
+                    ? cn('bg-[#FBF8F3] dark:bg-[#17263A]', roleMeta.accentBorder)
+                    : 'border-[#DCE4EC] dark:border-[#24364C] hover:border-[#D2B17C]/55 bg-white/40 dark:bg-[#111E30]/40'
+                )}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C]">
-                    {u.roleLabel}
-                  </span>
-                  {isActive && <StatusLabel tone="emerald" label="Active Persona" />}
-                </div>
-                <div className="text-sm font-semibold text-[#14283C] dark:text-[#F7F0E5] mt-1">
-                  {u.name}
-                </div>
-                <div className="text-xs text-[#475569] dark:text-[#9FB0C4] mt-1 leading-snug">
-                  {u.scopeSummary}
+                <span
+                  className={cn(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border mt-0.5',
+                    roleMeta.accentBg,
+                    roleMeta.accentBorder,
+                    roleMeta.accentText
+                  )}
+                >
+                  <RoleIcon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={cn('text-[11px] font-semibold', roleMeta.accentText)}>
+                      {u.roleLabel}
+                    </span>
+                    {isActive && <StatusLabel tone="emerald" label="Active" />}
+                  </div>
+                  <div className="text-sm font-semibold text-[#14283C] dark:text-[#F7F0E5] mt-0.5 truncate">
+                    {u.name}
+                  </div>
+                  <div className="text-[11px] font-medium text-[#64748B] dark:text-[#8CA1B8] mt-0.5">
+                    {roleMeta.group} · {roleMeta.workspaceFocus}
+                  </div>
+                  <div className="text-xs text-[#475569] dark:text-[#9FB0C4] mt-1 leading-snug">
+                    {u.scopeSummary}
+                  </div>
                 </div>
               </button>
             );

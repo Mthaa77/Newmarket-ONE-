@@ -541,6 +541,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (userId?: string) => {
       setAuthError(null);
       if (userId) {
+        const previousUser = state.users.find((u) => u.id === state.activeUserId) ?? null;
         const target = state.users.find((u) => u.id === userId);
         if (target) {
           persist((prev) => ({
@@ -551,7 +552,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               : target.propertyIds[0],
           }));
           window.dispatchEvent(
-            new CustomEvent('newmarket:persona-transition', { detail: target })
+            new CustomEvent('newmarket:persona-transition', {
+              detail: { targetUser: target, previousUser },
+            })
           );
           toast.success(`Entered Demo Workspace as ${target.roleLabel}`, {
             description: `${target.name} · ${target.scopeSummary}`,
@@ -565,7 +568,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // Ignore
       }
     },
-    [state.users, persist]
+    [state.users, state.activeUserId, persist]
   );
 
   const signOutWorkspace = useCallback(async () => {
@@ -830,8 +833,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const switchRole = useCallback(
     (userId: string) => {
+      const previousUser = state.users.find((u) => u.id === state.activeUserId) ?? null;
       const target = state.users.find((u) => u.id === userId);
-      if (!target) return;
+      if (!target || target.id === previousUser?.id) return;
       persist((prev) => ({
         ...prev,
         activeUserId: userId,
@@ -839,6 +843,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? prev.activePropertyId
           : target.propertyIds[0],
       }));
+      window.dispatchEvent(
+        new CustomEvent('newmarket:persona-transition', {
+          detail: { targetUser: target, previousUser },
+        })
+      );
       if (activeGoogleUid) {
         void syncWorkspacePreferences(activeGoogleUid, {
           activeRoleId: target.role,
@@ -849,7 +858,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: `${target.name} · ${target.scopeSummary}`,
       });
     },
-    [state.users, persist, activeGoogleUid]
+    [state.users, state.activeUserId, persist, activeGoogleUid]
   );
 
   const switchProperty = useCallback(

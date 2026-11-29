@@ -62,6 +62,9 @@ import {
 import { AtriumHeroSvg } from './AtriumHeroSvg';
 import { SustainabilityMonitor } from './SustainabilityMonitor';
 import { AlertsAndMarketingOverview } from './AlertsAndMarketingOverview';
+import { RolePersonaWorkbench } from './RolePersonaWorkbench';
+import { ROLE_META } from '@/components/shell/ProfileSwitcherPopover';
+import { cn } from '@/lib/utils';
 
 const TurnoverFootfallChart = dynamic(
   () => import('./CommandCentreCharts').then((m) => m.TurnoverFootfallChart),
@@ -224,84 +227,117 @@ export function CommandCentre() {
   const liveWindowFootfall = footfallSummary.windowFootfallTotal + liveFootfallOffset;
   const liveDailyFootfall = Math.round(liveNovFootfall / 30);
 
+  const roleMeta = ROLE_META[activeUser.role] ?? ROLE_META.centre_manager;
+  const ActiveRoleIcon = roleMeta.icon;
+
   return (
     <div className="space-y-6">
-      {/* Welcoming Architectural Glass Hero Strip */}
+      {/* Editorial Architectural Hero */}
       <SurfaceCard
         glass
-        className="overflow-hidden p-6 sm:p-8 bg-gradient-to-br from-[#FFFFFF]/94 via-[#FBF7EE]/90 to-[#EAF2FC]/94 dark:from-[#0F1E31]/94 dark:via-[#13243A]/92 dark:to-[#0A1422]/94 border-[#D5E0EC] dark:border-[#283E58]"
+        className="overflow-hidden p-6 sm:p-8 bg-gradient-to-br from-[#FFFFFF]/95 via-[#FBF7EE]/92 to-[#EAF2FC]/95 dark:from-[#0F1E31]/95 dark:via-[#13243A]/92 dark:to-[#0A1422]/95 border-[#D5E0EC] dark:border-[#283E58]"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-3.5 relative z-10">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#9E7438] dark:text-[#D2B17C] font-medium">
-              <span>{activeProperty.name}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activeProperty.suburb}</span>
-              <span aria-hidden="true">·</span>
-              <span>Public Directory + Operational Demo</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          <div className="lg:col-span-7 flex flex-col justify-between gap-5 relative z-10">
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                <span className={cn('inline-flex items-center gap-1.5 font-semibold', roleMeta.accentText)}>
+                  <ActiveRoleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{activeUser.roleLabel}</span>
+                </span>
+                <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                <span className="text-[#8C6730] dark:text-[#D2B17C] font-medium">
+                  {activeProperty.name}
+                </span>
+                <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+                <span className="text-[#4A5B6E] dark:text-[#9CB0C6]">{roleMeta.workspaceFocus}</span>
+              </div>
+
+              <h1 className="font-display text-3xl sm:text-[38px] leading-[1.08] tracking-tight font-semibold text-[#102033] dark:text-[#F7F0E5] text-balance">
+                Good morning, {activeUser.name}
+              </h1>
+
+              <p className="text-sm text-[#4A5B6E] dark:text-[#B8C7D8] max-w-2xl leading-relaxed">
+                {activeUser.scopeSummary.replace(/\.$/, '')}. Live centre command across{' '}
+                {kpis.totalRentableUnits} mapped bays ({NEWMARKET_PROPERTY_FACTS.directoryEntriesCount}{' '}
+                storefront listings) as at {formatDateTimeZA(state.demoClockIso)}.
+              </p>
             </div>
-            <h1 className="font-display text-2xl sm:text-[34px] leading-[1.12] font-semibold text-[#102033] dark:text-[#F7F0E5]">
-              Good morning, {activeUser.name}
-            </h1>
-            <p className="text-sm text-[#4A5B6E] dark:text-[#B8C7D8] max-w-2xl leading-relaxed">
-              {activeUser.roleLabel} command workspace for {activeProperty.name}. Live occupancy and operations across {kpis.totalRentableUnits} mapped bays ({NEWMARKET_PROPERTY_FACTS.directoryEntriesCount} public store listings) as at {formatDateTimeZA(state.demoClockIso)}.
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
-              <PrimaryButton
-                type="button"
-                onClick={() => router.push('/map')}
-              >
-                <MapIcon className="h-4 w-4" aria-hidden="true" />
-                <span>Explore Mall Map &amp; 3D</span>
-              </PrimaryButton>
-              <SecondaryButton
-                type="button"
-                onClick={() => router.push('/maintenance')}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Log Maintenance Fault</span>
-              </SecondaryButton>
-              <button
-                type="button"
-                onClick={() => openOnboarding('welcome')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#102033] dark:text-[#F7F0E5] hover:text-[#9E7438] dark:hover:text-[#D2B17C] hover:underline cursor-pointer"
-              >
-                <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Upload &amp; Submit Onboarding</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setGuidedStep(0)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#9E7438] dark:text-[#D2B17C] hover:underline cursor-pointer"
-              >
-                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Guided Showcase</span>
-              </button>
+
+            <div className="space-y-4">
+              {/* Hairline Property Benchmark Strip */}
+              <div className="grid grid-cols-3 border-y border-[#DAE2EB] dark:border-[#22344A] divide-x divide-[#DAE2EB] dark:divide-[#22344A] py-2.5 text-xs">
+                <div className="pr-3">
+                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Mapped Bays</div>
+                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
+                    {kpis.totalRentableUnits}
+                  </div>
+                </div>
+                <div className="px-3">
+                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Published GLA</div>
+                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
+                    {formatSqm(NEWMARKET_PROPERTY_FACTS.publishedGlaSqm)}
+                  </div>
+                </div>
+                <div className="pl-3">
+                  <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Free Parking</div>
+                  <div className="font-display text-base sm:text-lg font-semibold tabular-nums text-[#102033] dark:text-[#F7F0E5]">
+                    {NEWMARKET_PROPERTY_FACTS.freeParkingBays.toLocaleString('en-ZA')} bays
+                  </div>
+                </div>
+              </div>
+
+              {/* Focused Action Row */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <PrimaryButton
+                  type="button"
+                  onClick={() => router.push('/maintenance')}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Log Maintenance Fault</span>
+                </PrimaryButton>
+                <SecondaryButton
+                  type="button"
+                  onClick={() => setGuidedStep(0)}
+                >
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                  <span>Guided Showcase</span>
+                </SecondaryButton>
+                <button
+                  type="button"
+                  onClick={() => openOnboarding('welcome')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#102033] dark:text-[#F7F0E5] hover:text-[#9E7438] dark:hover:text-[#D2B17C] hover:underline cursor-pointer"
+                >
+                  <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Onboarding Guide</span>
+                </button>
+              </div>
             </div>
           </div>
 
           <div className="lg:col-span-5 hidden sm:block">
-            <div className="relative aspect-16/10 w-full overflow-hidden rounded-[18px] border border-[#D2B17C]/35 bg-gradient-to-br from-[#122236] to-[#0B1523] shadow-lg">
+            <div className="relative h-full min-h-[250px] w-full overflow-hidden rounded-[18px] border border-[#D2B17C]/35 bg-gradient-to-br from-[#122236] to-[#0B1523] shadow-lg">
               <Image
                 src="/images/newmarket-atrium-hero.jpg"
                 alt="Mall at Newmarket sunlit architectural atrium"
                 fill
+                priority
                 sizes="(max-width: 1024px) 100vw, 480px"
                 referrerPolicy="no-referrer"
                 className="object-cover opacity-88 dark:opacity-78"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#09121E]/85 via-[#09121E]/25 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#09121E]/88 via-[#09121E]/25 to-transparent" />
               <AtriumHeroSvg className="absolute inset-0 w-full h-full opacity-35 text-[#F7F0E5] pointer-events-none" />
               <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between gap-2 text-[#F7F0E5]">
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6C792]">
-                    {NEWMARKET_PROPERTY_FACTS.freeParkingBays.toLocaleString('en-ZA')} Free Parking Bays
+                    Alberton Regional Convenience Precinct
                   </div>
                   <div className="font-display text-sm font-semibold tabular-nums">
-                    {kpis.occupiedUnits} Active Stores · {formatSqm(NEWMARKET_PROPERTY_FACTS.publishedGlaSqm)} GLA
+                    {kpis.occupiedUnits} Active Stores · {kpis.vacantUnits} Available / Fit-Out
                   </div>
                 </div>
-                <span className="font-mono text-[11px] tabular-nums text-[#E6C792]">
+                <span className="font-mono text-[11px] tabular-nums text-[#E6C792] whitespace-nowrap shrink-0">
                   {slaAlerts.length} SLA Alert{slaAlerts.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -358,7 +394,7 @@ export function CommandCentre() {
         </div>
       )}
 
-      {/* 4 Derived KPI Cards with Glass-Morphism & Framer Motion Animated Counters */}
+      {/* 4 Derived KPI Cards Anchoring Executive Telemetry Above the Spatial Twin */}
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -444,6 +480,9 @@ export function CommandCentre() {
         )}
       </motion.div>
 
+      {/* Flagship Spatial Overview Stage (3D Architectural Twin + 2D Floorplan) & Role Workbench */}
+      <RolePersonaWorkbench />
+
       {/* Main Analytics, Animated Footfall Counters & Breakdown Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <SurfaceCard glass className="lg:col-span-8 p-5 sm:p-6">
@@ -496,8 +535,8 @@ export function CommandCentre() {
           </div>
 
           {/* Animated Footfall Telemetry Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-            <div className="rounded-[14px] bg-gradient-to-br from-[#F4F8FD] via-white/80 to-[#FBF5EA] dark:from-[#152438]/90 dark:via-[#122033]/85 dark:to-[#19283C]/85 border border-[#DAE4F0] dark:border-[#243952] px-4 py-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 border-y border-[#DAE2EB] dark:border-[#22344A] divide-y sm:divide-y-0 sm:divide-x divide-[#DAE2EB] dark:divide-[#22344A] mb-5 py-3">
+            <div className="py-2 sm:py-0 sm:pr-4">
               <div className="flex items-center justify-between text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
                 <span>{footfallSummary.latestPeriodLabel} Footfall (Demo)</span>
                 <Users className="h-3.5 w-3.5 text-[#3B82F6] dark:text-[#60A5FA]" aria-hidden="true" />
@@ -516,7 +555,7 @@ export function CommandCentre() {
               </div>
             </div>
 
-            <div className="rounded-[14px] bg-gradient-to-br from-[#F4F8FD] via-white/80 to-[#EEF4FB] dark:from-[#152438]/90 dark:via-[#122033]/85 dark:to-[#16273C]/85 border border-[#DAE4F0] dark:border-[#243952] px-4 py-3">
+            <div className="py-2 sm:py-0 sm:px-4">
               <div className="flex items-center justify-between text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
                 <span>{periodWindow.toUpperCase()} Cumulative Footfall</span>
                 <TrendingUp className="h-3.5 w-3.5 text-[#9E7438] dark:text-[#D2B17C]" aria-hidden="true" />
@@ -529,7 +568,7 @@ export function CommandCentre() {
               </div>
             </div>
 
-            <div className="rounded-[14px] bg-gradient-to-br from-[#FBF7EE] via-white/80 to-[#F3F7FC] dark:from-[#152438]/90 dark:via-[#122033]/85 dark:to-[#1B2A3E]/85 border border-[#DAE4F0] dark:border-[#243952] px-4 py-3">
+            <div className="py-2 sm:py-0 sm:pl-4">
               <div className="flex items-center justify-between text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
                 <span>Daily Average Cadence</span>
                 <Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
@@ -734,20 +773,20 @@ export function CommandCentre() {
 
             {activeCampaign && (
               <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-2 text-center rounded-[14px] bg-gradient-to-br from-[#F2F6FB] to-[#FBF6EC] dark:from-[#162538] dark:to-[#1B2B40] border border-[#DCE4EE] dark:border-[#243850] p-3">
-                  <div>
+                <div className="grid grid-cols-3 text-center border-y border-[#DAE2EB] dark:border-[#22344A] divide-x divide-[#DAE2EB] dark:divide-[#22344A] py-3">
+                  <div className="px-2">
                     <div className="font-display text-xl font-semibold tabular-nums">
                       <AnimatedCounter value={campSubmitted} />
                     </div>
                     <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Submitted</div>
                   </div>
-                  <div>
+                  <div className="px-2">
                     <div className="font-display text-xl font-semibold tabular-nums">
                       <AnimatedCounter value={campAccepted} />
                     </div>
                     <div className="text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">Accepted</div>
                   </div>
-                  <div>
+                  <div className="px-2">
                     <div className="font-display text-xl font-semibold tabular-nums">
                       <AnimatedCounter value={campPending} />
                     </div>
@@ -755,42 +794,44 @@ export function CommandCentre() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="text-xs font-medium text-[#4A5B6E] dark:text-[#9CB0C6]">
+                <div>
+                  <div className="text-xs font-medium text-[#4A5B6E] dark:text-[#9CB0C6] mb-1.5">
                     Actionable Priorities
                   </div>
-                  <Link
-                    href="/campaigns"
-                    className="flex items-center justify-between rounded-[12px] border border-[#DAE2EB]/90 dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 px-3.5 py-2.5 text-xs hover:-translate-y-0.5 hover:border-[#D2B17C]/55 transition-all duration-150"
-                  >
-                    <span>Submissions pending review</span>
-                    <span className="font-semibold tabular-nums text-[#8C6730] dark:text-[#D2B17C]">
-                      {activeCampaign.submissions.filter((s) => s.reviewStatus === 'submitted').length} →
-                    </span>
-                  </Link>
-                  <Link
-                    href="/exhibitions"
-                    className="flex items-center justify-between rounded-[12px] border border-[#DAE2EB]/90 dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 px-3.5 py-2.5 text-xs hover:-translate-y-0.5 hover:border-[#D2B17C]/55 transition-all duration-150"
-                  >
-                    <span>Exhibition requests &amp; holds</span>
-                    <span className="font-semibold tabular-nums text-[#8C6730] dark:text-[#D2B17C]">
-                      {
-                        state.exhibitionBookings.filter(
-                          (b) => b.status === 'requested' || b.status === 'provisional_hold'
-                        ).length
-                      }{' '}
-                      →
-                    </span>
-                  </Link>
-                  <Link
-                    href="/leasing"
-                    className="flex items-center justify-between rounded-[12px] border border-[#DAE2EB]/90 dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 px-3.5 py-2.5 text-xs hover:-translate-y-0.5 hover:border-[#D2B17C]/55 transition-all duration-150"
-                  >
-                    <span>Expiring / expired compliance certs</span>
-                    <span className="font-semibold tabular-nums text-amber-600 dark:text-amber-300">
-                      {kpis.expiringCertsCount} →
-                    </span>
-                  </Link>
+                  <div className="divide-y divide-[#DAE2EB] dark:divide-[#22344A] border-y border-[#DAE2EB] dark:border-[#22344A]">
+                    <Link
+                      href="/campaigns"
+                      className="flex items-center justify-between py-2.5 text-xs hover:text-[#8C6730] dark:hover:text-[#D2B17C] transition-colors"
+                    >
+                      <span>Submissions pending review</span>
+                      <span className="font-semibold tabular-nums text-[#8C6730] dark:text-[#D2B17C]">
+                        {activeCampaign.submissions.filter((s) => s.reviewStatus === 'submitted').length} →
+                      </span>
+                    </Link>
+                    <Link
+                      href="/exhibitions"
+                      className="flex items-center justify-between py-2.5 text-xs hover:text-[#8C6730] dark:hover:text-[#D2B17C] transition-colors"
+                    >
+                      <span>Exhibition requests &amp; holds</span>
+                      <span className="font-semibold tabular-nums text-[#8C6730] dark:text-[#D2B17C]">
+                        {
+                          state.exhibitionBookings.filter(
+                            (b) => b.status === 'requested' || b.status === 'provisional_hold'
+                          ).length
+                        }{' '}
+                        →
+                      </span>
+                    </Link>
+                    <Link
+                      href="/leasing"
+                      className="flex items-center justify-between py-2.5 text-xs hover:text-[#8C6730] dark:hover:text-[#D2B17C] transition-colors"
+                    >
+                      <span>Expiring / expired compliance certs</span>
+                      <span className="font-semibold tabular-nums text-amber-600 dark:text-amber-300">
+                        {kpis.expiringCertsCount} →
+                      </span>
+                    </Link>
+                  </div>
                 </div>
               </div>
             )}
@@ -889,11 +930,11 @@ export function CommandCentre() {
             <div className="font-semibold text-[#102033] dark:text-[#F7F0E5]">
               Published Management &amp; Leasing Directory
             </div>
-            <div className="space-y-2">
+            <div className="divide-y divide-[#DAE2EB] dark:divide-[#22344A] border-y border-[#DAE2EB] dark:border-[#22344A]">
               {NEWMARKET_MANAGEMENT_CONTACTS.map((contact) => (
                 <div
                   key={contact.email}
-                  className="flex items-center justify-between gap-3 rounded-[12px] border border-[#DAE2EB] dark:border-[#22344A] bg-white/55 dark:bg-[#142235]/55 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
                     <div className="text-[10.5px] font-medium text-[#8C6730] dark:text-[#D2B17C]">
@@ -964,25 +1005,43 @@ function RetailerPortalHome() {
     (r) => r.periodId === 'per-2026-11' && r.occupancyId === activeUser.occupancyId
   );
 
+  const storeMeta = ROLE_META.store_manager;
+  const StoreIcon = storeMeta.icon;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="persona-workbench-store_manager">
       <SurfaceCard
         glass
-        className="p-6 sm:p-7 bg-gradient-to-br from-white/92 via-[#FBF6EB]/88 to-[#EAF1FA]/92 dark:from-[#0F1D2E] dark:to-[#192D44] border-[#D5E0EC] dark:border-[#283E58]"
+        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#EAF7F3]/92 dark:from-[#0F1D2E] dark:to-[#13293A] border-[#D5E0EC] dark:border-[#283E58]"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-medium text-[#9E7438] dark:text-[#D2B17C]">
-              Retailer Mobile Portal · Unit {myUnit?.unitCode} ({myUnit?.areaSqm} m²)
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+              <span className={cn('inline-flex items-center gap-1.5 font-semibold', storeMeta.accentText)}>
+                <StoreIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Retailer Mobile Portal</span>
+              </span>
+              <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+              <span className="font-mono-tabular text-[#8C6730] dark:text-[#D2B17C]">
+                {myUnit?.unitCode ?? 'NM-035'} · {myUnit?.zone ?? 'Dining Terrace'} · {myUnit?.areaSqm ?? 210} m²
+              </span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-1 text-[#102033] dark:text-[#F7F0E5]">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#102033] dark:text-[#F7F0E5]">
               {myRetailer?.displayName ?? 'Store Workspace'}
             </h1>
-            <p className="text-xs text-[#4A5B6E] dark:text-[#B8C7D8] mt-1">
-              Welcome, {activeUser.name}. You see only your store&apos;s authorised requests, notices, campaigns, and turnover return.
+            <p className="text-xs text-[#4A5B6E] dark:text-[#B8C7D8] max-w-2xl">
+              Welcome, {activeUser.name}. Dedicated tenant-isolated workspace for your unit&apos;s authorised service requests, notices, campaign offers, and monthly ZAR turnover returns.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <SecondaryButton
+              type="button"
+              onClick={() => router.push('/map')}
+              className="min-h-[44px]"
+            >
+              <MapIcon className="h-4 w-4" aria-hidden="true" />
+              <span>Locate Unit on Map</span>
+            </SecondaryButton>
             <SecondaryButton
               type="button"
               onClick={() => openOnboarding('store_submissions')}
@@ -1152,19 +1211,44 @@ function ContractorPortalHome() {
   const myTickets = state.tickets.filter((t) => t.assignedContractorId === activeUser.contractorId);
   const activeJobs = myTickets.filter((t) => t.status !== 'resolved' && t.status !== 'cancelled');
 
+  const contractorMeta = ROLE_META.contractor;
+  const ContractorIcon = contractorMeta.icon;
+  const completedCount = myTickets.filter((t) => t.status === 'resolved').length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="persona-workbench-contractor">
       <SurfaceCard
         glass
-        className="p-6 sm:p-7 bg-gradient-to-br from-white/92 via-[#FBF6EB]/88 to-[#EAF1FA]/92 dark:from-[#0F1D2E] dark:to-[#192D44] border-[#D5E0EC] dark:border-[#283E58]"
+        className="p-6 sm:p-7 bg-gradient-to-br from-white/94 via-[#FBF6EB]/88 to-[#FFF5EC]/92 dark:from-[#0F1D2E] dark:to-[#1F2536] border-[#D5E0EC] dark:border-[#283E58]"
       >
-        <div className="text-xs font-medium text-[#9E7438] dark:text-[#D2B17C]">External Service Partner Workspace</div>
-        <h1 className="font-display text-2xl sm:text-3xl font-semibold mt-1 text-[#102033] dark:text-[#F7F0E5]">
-          {activeUser.title}
-        </h1>
-        <p className="text-xs text-[#4A5B6E] dark:text-[#B8C7D8] mt-1">
-          Showing only work orders assigned to your company. Facilities verification is required before closure.
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+              <span className={cn('inline-flex items-center gap-1.5 font-semibold', contractorMeta.accentText)}>
+                <ContractorIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>External Service Partner Workspace</span>
+              </span>
+              <span aria-hidden="true" className="text-[#94A3B8]">·</span>
+              <span className="font-mono-tabular text-[#4A5B6E] dark:text-[#9CB0C6]">
+                {activeJobs.length} active · {completedCount} resolved
+              </span>
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#102033] dark:text-[#F7F0E5]">
+              {activeUser.title}
+            </h1>
+            <p className="text-xs text-[#4A5B6E] dark:text-[#B8C7D8] max-w-2xl">
+              Showing only work orders assigned to your company. Facilities verification is required before closure.
+            </p>
+          </div>
+          <SecondaryButton
+            type="button"
+            onClick={() => router.push('/maintenance')}
+            className="min-h-[44px] shrink-0"
+          >
+            <Wrench className="h-4 w-4" aria-hidden="true" />
+            <span>Full Work Queue</span>
+          </SecondaryButton>
+        </div>
       </SurfaceCard>
 
       <DemoBannerNote text="Contractor Isolation Active: Unrelated stores, lease documents, and turnover intelligence are hidden. Contractors cannot mark their own repairs as resolved." />
@@ -1172,60 +1256,99 @@ function ContractorPortalHome() {
       <SlaAlertMonitorStrip compact />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {activeJobs.map((job) => (
-          <SurfaceCard key={job.id} glass className="p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono-tabular text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C]">
-                {job.ticketNumber}
-              </span>
-              <StatusLabel
-                tone={job.status === 'awaiting_verification' ? 'amber' : 'blue'}
-                label={job.status.replace('_', ' ')}
-              />
-            </div>
-            <h2 className="font-display text-base font-semibold">{job.title}</h2>
-            <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6]">
-              {job.locationLabel} · SLA Due {formatDateTimeZA(job.slaDueAt)}
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {job.status === 'assigned' && (
-                <PrimaryButton
+        {activeJobs.map((job) => {
+          const stepIndex =
+            job.status === 'awaiting_verification' ? 2 : job.status === 'in_progress' ? 1 : 0;
+          const stages = ['Assigned', 'In Progress', 'Awaiting Verification'];
+          return (
+            <SurfaceCard key={job.id} glass className="p-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-tabular text-xs font-semibold text-[#8C6730] dark:text-[#D2B17C]">
+                  {job.ticketNumber}
+                </span>
+                <StatusLabel
+                  tone={job.status === 'awaiting_verification' ? 'amber' : 'blue'}
+                  label={job.status.replace('_', ' ')}
+                />
+              </div>
+              <h2 className="font-display text-base font-semibold text-[#102033] dark:text-[#F7F0E5]">
+                {job.title}
+              </h2>
+              <p className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6] tabular-nums">
+                {job.locationLabel} · SLA Due {formatDateTimeZA(job.slaDueAt)}
+              </p>
+
+              {/* 3-Step Work Order Stage Progression */}
+              <div className="grid grid-cols-3 gap-1.5 pt-1" aria-label="Work order stage progression">
+                {stages.map((stage, idx) => {
+                  const done = idx <= stepIndex;
+                  return (
+                    <div key={stage} className="space-y-1">
+                      <div
+                        className={cn(
+                          'h-1.5 rounded-full transition-colors',
+                          done
+                            ? idx === 2
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                            : 'bg-[#DAE2EB] dark:bg-[#22344A]'
+                        )}
+                      />
+                      <div
+                        className={cn(
+                          'text-[10px] font-medium truncate',
+                          done
+                            ? 'text-[#102033] dark:text-[#F7F0E5]'
+                            : 'text-[#64748B] dark:text-[#7E92AA]'
+                        )}
+                      >
+                        {stage}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                {job.status === 'assigned' && (
+                  <PrimaryButton
+                    type="button"
+                    onClick={() =>
+                      transitionTicket(job.id, 'in_progress', {
+                        note: 'Contractor checked in and commenced repair.',
+                      })
+                    }
+                    className="min-h-[44px]"
+                  >
+                    Start Work
+                  </PrimaryButton>
+                )}
+                {job.status === 'in_progress' && (
+                  <PrimaryButton
+                    type="button"
+                    onClick={() =>
+                      transitionTicket(job.id, 'awaiting_verification', {
+                        note: 'Completed repair and uploaded pressure/load test evidence.',
+                        completionNotes: 'Completed repair and tested operational stability on site.',
+                      })
+                    }
+                    className="min-h-[44px]"
+                  >
+                    <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                    <span>Submit Completion Proof</span>
+                  </PrimaryButton>
+                )}
+                <SecondaryButton
                   type="button"
-                  onClick={() =>
-                    transitionTicket(job.id, 'in_progress', {
-                      note: 'Contractor checked in and commenced repair.',
-                    })
-                  }
+                  onClick={() => router.push(`/maintenance?ticket=${job.id}`)}
                   className="min-h-[44px]"
                 >
-                  Start Work
-                </PrimaryButton>
-              )}
-              {job.status === 'in_progress' && (
-                <PrimaryButton
-                  type="button"
-                  onClick={() =>
-                    transitionTicket(job.id, 'awaiting_verification', {
-                      note: 'Completed repair and uploaded pressure/load test evidence.',
-                      completionNotes: 'Completed repair and tested operational stability on site.',
-                    })
-                  }
-                  className="min-h-[44px]"
-                >
-                  <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Submit Completion Proof</span>
-                </PrimaryButton>
-              )}
-              <SecondaryButton
-                type="button"
-                onClick={() => router.push(`/maintenance?ticket=${job.id}`)}
-                className="min-h-[44px]"
-              >
-                Open Work Order
-              </SecondaryButton>
-            </div>
-          </SurfaceCard>
-        ))}
+                  Open Work Order
+                </SecondaryButton>
+              </div>
+            </SurfaceCard>
+          );
+        })}
       </div>
     </div>
   );

@@ -346,7 +346,7 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex items-center rounded-[12px] border border-[#D5E0EC] dark:border-[#22344A] bg-[#EAEFF6]/80 dark:bg-[#0D1725]/90 backdrop-blur-sm p-1 gap-0.5',
+        'inline-flex max-w-full flex-wrap items-center rounded-[12px] border border-[#D5E0EC] dark:border-[#22344A] bg-[#EAEFF6]/80 dark:bg-[#0D1725]/90 backdrop-blur-sm p-1 gap-0.5',
         className
       )}
     >

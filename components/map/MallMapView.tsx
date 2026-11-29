@@ -1,35 +1,22 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
-import {
-  Box,
-  Calendar,
-  Compass,
-  Layers,
-  Map as MapIcon,
-  Maximize2,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Store,
-  Wrench,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
+import { Box, Calendar, Map as MapIcon, Maximize2, Sparkles, Store, Wrench } from 'lucide-react';
 import {
   can,
-  DEMO_TODAY,
   formatDateZA,
   formatSqm,
   formatZAR,
   getUnitOccupancyMap,
-  isTicketOverdue,
 } from '@/lib/domain';
+import {
+  computeMallUnitVisuals,
+  type MallHeatmapLayer,
+} from '@/lib/mall-map-utils';
 import { useAppStore } from '@/lib/store';
 import type { ExhibitionBooking, MaintenanceTicket } from '@/lib/types';
-import type { MallUnitVisual } from './MallThreeTwin';
 import {
   DemoBannerNote,
   EmptyState,
@@ -40,6 +27,7 @@ import {
   SurfaceCard,
 } from '@/components/ui/primitives';
 import { FeatureHero } from '@/components/ui/FeatureHero';
+import { MallMap } from './MallMap';
 
 const MallThreeTwin = dynamic(
   () => import('./MallThreeTwin').then((mod) => mod.MallThreeTwin),
@@ -53,47 +41,13 @@ const MallThreeTwin = dynamic(
   }
 );
 
-type MapLayer = 'occupancy' | 'maintenance' | 'leasing' | 'campaigns';
 type ViewMode = '2d' | '3d';
-type WingPresetKey = 'all' | 'north' | 'fashion' | 'atrium' | 'dining' | 'south';
-
-const WING_PRESETS: Record<
-  WingPresetKey,
-  { label: string; zoom: number; pan: { x: number; y: number } }
-> = {
-  all: { label: 'All Wings', zoom: 1, pan: { x: 0, y: 0 } },
-  north: { label: 'North Anchors', zoom: 1.48, pan: { x: 0, y: 155 } },
-  fashion: { label: 'Fashion Spine', zoom: 1.55, pan: { x: 185, y: 0 } },
-  atrium: { label: 'Central Atrium', zoom: 1.65, pan: { x: 0, y: 0 } },
-  dining: { label: 'Dining Terrace', zoom: 1.55, pan: { x: -185, y: 0 } },
-  south: { label: 'South Services', zoom: 1.48, pan: { x: 0, y: -155 } },
-};
-
-const STRUCTURAL_COLUMNS: Array<[number, number]> = [
-  [280, 145],
-  [410, 145],
-  [560, 145],
-  [710, 145],
-  [840, 145],
-  [280, 574],
-  [410, 574],
-  [560, 574],
-  [710, 574],
-  [840, 574],
-  [330, 278],
-  [445, 278],
-  [675, 278],
-  [790, 278],
-  [330, 442],
-  [445, 442],
-  [675, 442],
-  [790, 442],
-];
 
 export function MallMapView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialUnitCode = searchParams.get('unit') ?? '';
+  const initialLayerParam = searchParams.get('layer');
 
   const { state, activeUser, activeProperty, kpis } = useAppStore();
 
@@ -119,48 +73,17 @@ export function MallMapView() {
     return propUnits.find((u) => u.unitCode === 'AT-04') ?? propUnits[0] ?? null;
   }, [initialUnitCode, propUnits, activeUser, state.occupancies]);
 
+  const initialLayer: MallHeatmapLayer =
+    initialLayerParam === 'maintenance' ||
+    initialLayerParam === 'campaigns' ||
+    initialLayerParam === 'leasing'
+      ? initialLayerParam
+      : 'occupancy';
+
   const [viewMode, setViewMode] = useState<ViewMode>('3d');
-  const [layer, setLayer] = useState<MapLayer>('occupancy');
+  const [layer, setLayer] = useState<MallHeatmapLayer>(initialLayer);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(initialUnit?.id ?? null);
   const [selectedExId, setSelectedExId] = useState<string | null>(null);
-  const [hoveredUnitId, setHoveredUnitId] = useState<string | null>(null);
-  const [hoveredExId, setHoveredExId] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeWing, setActiveWing] = useState<WingPresetKey>('all');
-
-  // 2D Pan & Zoom
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{
-    active: boolean;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-    moved: boolean;
-  }>({
-    active: false,
-    startX: 0,
-    startY: 0,
-    origX: 0,
-    origY: 0,
-    moved: false,
-  });
-
-  // Non-passive wheel zoom on 2D map viewport
-  useEffect(() => {
-    const el = canvasWrapRef.current;
-    if (!el || viewMode !== '2d') return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.14 : -0.14;
-      setZoom((prev) => Math.max(0.85, Math.min(2.4, Number((prev + delta).toFixed(2)))));
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [viewMode]);
 
   const occByUnit = useMemo(
     () => getUnitOccupancyMap(state.occupancies, activeProperty.id),
@@ -193,15 +116,6 @@ export function MallMapView() {
     [state.campaigns, activeProperty.id]
   );
 
-  const campaignResponseByOcc = useMemo(() => {
-    const map = new Map<string, string>();
-    if (!activeCampaign) return map;
-    for (const inv of activeCampaign.invitations) {
-      map.set(inv.occupancyId, inv.response);
-    }
-    return map;
-  }, [activeCampaign]);
-
   const propExhibitions = useMemo(
     () => state.exhibitionSpaces.filter((s) => s.propertyId === activeProperty.id),
     [state.exhibitionSpaces, activeProperty.id]
@@ -219,156 +133,19 @@ export function MallMapView() {
     return map;
   }, [state.exhibitionBookings, activeProperty.id]);
 
-  const unitVisuals: (MallUnitVisual & {
-    fillHex: string;
-    strokeHex: string;
-    dashed?: boolean;
-    retailerName: string;
-    category: string;
-    statusText: string;
-    ticketCount: number;
-  })[] = useMemo(() => {
-    const todayMs = new Date(`${DEMO_TODAY}T12:00:00Z`).getTime();
-
-    return propUnits.map((unit) => {
-      const occ = occByUnit.get(unit.id);
-      const ret = occ ? retailersById.get(occ.retailerId) : null;
-      const unitTickets = openTicketsByUnit.get(unit.id) ?? [];
-
-      let fillHex = '#1B2D44';
-      let strokeHex = '#385273';
-      let colorHex = '#233B57';
-      let dashed = false;
-      let statusText = occ ? 'Occupied' : 'Vacant';
-
-      if (layer === 'occupancy') {
-        if (unit.status === 'under_fitout') {
-          fillHex = '#78350F';
-          strokeHex = '#F59E0B';
-          colorHex = '#B45309';
-          statusText = 'Under Fit-out';
-        } else if (!occ) {
-          fillHex = '#1E293B';
-          strokeHex = '#64748B';
-          colorHex = '#475569';
-          dashed = true;
-          statusText = 'Vacant';
-        } else if (unit.unitType === 'anchor') {
-          fillHex = '#263952';
-          strokeHex = '#D2B17C';
-          colorHex = '#D2B17C';
-          statusText = 'Anchor Occupied';
-        } else {
-          fillHex = '#163547';
-          strokeHex = '#2E8B6E';
-          colorHex = '#2E8B6E';
-          statusText = 'Trading';
-        }
-      } else if (layer === 'maintenance') {
-        const hasUrgentOrOverdue = unitTickets.some(
-          (t) => t.priority === 'urgent' || isTicketOverdue(t, state.demoClockIso)
-        );
-        if (hasUrgentOrOverdue) {
-          fillHex = '#7F1D1D';
-          strokeHex = '#F87171';
-          colorHex = '#DC2626';
-          statusText = 'Urgent / Overdue SLA';
-        } else if (unitTickets.length > 0) {
-          fillHex = '#78350F';
-          strokeHex = '#FBBF24';
-          colorHex = '#D97706';
-          statusText = `${unitTickets.length} Open Ticket`;
-        } else {
-          fillHex = '#16283D';
-          strokeHex = '#334E6E';
-          colorHex = '#274261';
-          statusText = 'No Open Faults';
-        }
-      } else if (layer === 'leasing') {
-        if (!occ) {
-          fillHex = '#7F1D1D';
-          strokeHex = '#FB7185';
-          colorHex = '#E11D48';
-          dashed = true;
-          statusText = 'Vacant Opportunity';
-        } else {
-          const endMs = new Date(`${occ.activeTo}T12:00:00Z`).getTime();
-          const daysLeft = Math.round((endMs - todayMs) / (1000 * 3600 * 24));
-          if (daysLeft <= 180) {
-            fillHex = '#78350F';
-            strokeHex = '#F59E0B';
-            colorHex = '#D97706';
-            statusText = `Expires in ${Math.max(0, daysLeft)}d`;
-          } else {
-            fillHex = '#064E3B';
-            strokeHex = '#34D399';
-            colorHex = '#10B981';
-            statusText = `Lease Stable (${formatDateZA(occ.activeTo)})`;
-          }
-        }
-      } else if (layer === 'campaigns') {
-        const resp = occ ? campaignResponseByOcc.get(occ.id) : undefined;
-        if (resp === 'submitted') {
-          fillHex = '#064E3B';
-          strokeHex = '#34D399';
-          colorHex = '#10B981';
-          statusText = 'Offer Submitted';
-        } else if (resp === 'accepted') {
-          fillHex = '#1E3A8A';
-          strokeHex = '#60A5FA';
-          colorHex = '#3B82F6';
-          statusText = 'Invite Accepted';
-        } else if (resp === 'invited') {
-          fillHex = '#78350F';
-          strokeHex = '#FBBF24';
-          colorHex = '#D97706';
-          statusText = 'Awaiting Store Response';
-        } else {
-          fillHex = '#162538';
-          strokeHex = '#334155';
-          colorHex = '#23364D';
-          statusText = 'Not in Active Campaign';
-        }
-      }
-
-      return {
-        unit,
-        colorHex,
-        fillHex,
-        strokeHex,
-        dashed,
-        label: ret?.displayName ?? 'Vacant Unit',
-        retailerName: ret?.displayName ?? 'Vacant',
-        category: ret?.category ?? 'Unassigned',
-        statusText,
-        ticketCount: unitTickets.length,
-      };
-    });
-  }, [
-    propUnits,
-    occByUnit,
-    retailersById,
-    openTicketsByUnit,
-    layer,
-    state.demoClockIso,
-    campaignResponseByOcc,
-  ]);
-
-  const matchingUnitIds = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return null;
-    const set = new Set<string>();
-    for (const v of unitVisuals) {
-      if (
-        v.unit.unitCode.toLowerCase().includes(q) ||
-        v.retailerName.toLowerCase().includes(q) ||
-        v.unit.zone.toLowerCase().includes(q)
-      ) {
-        set.add(v.unit.id);
-      }
-    }
-    return set;
-  }, [searchQuery, unitVisuals]);
+  const { visuals: unitVisuals, legend: legendItems } = useMemo(
+    () =>
+      computeMallUnitVisuals({
+        units: propUnits,
+        occByUnit,
+        retailersById,
+        openTicketsByUnit,
+        activeCampaign,
+        layer,
+        clockIso: state.demoClockIso,
+      }),
+    [propUnits, occByUnit, retailersById, openTicketsByUnit, activeCampaign, layer, state.demoClockIso]
+  );
 
   const selectedVisual = useMemo(
     () => unitVisuals.find((v) => v.unit.id === selectedUnitId) ?? unitVisuals[0] ?? null,
@@ -380,47 +157,6 @@ export function MallMapView() {
     [selectedExId, propExhibitions]
   );
 
-  const hoveredVisual = useMemo(
-    () => (hoveredUnitId ? unitVisuals.find((v) => v.unit.id === hoveredUnitId) ?? null : null),
-    [hoveredUnitId, unitVisuals]
-  );
-
-  const hoveredExhibition = useMemo(
-    () => (hoveredExId ? propExhibitions.find((e) => e.id === hoveredExId) ?? null : null),
-    [hoveredExId, propExhibitions]
-  );
-
-  const legendItems = useMemo(() => {
-    if (layer === 'occupancy') {
-      return [
-        { color: '#D2B17C', label: 'Anchor Unit' },
-        { color: '#2E8B6E', label: 'Trading Line / Dining' },
-        { color: '#F59E0B', label: 'Under Fit-out' },
-        { color: '#64748B', label: 'Vacant Unit' },
-      ];
-    }
-    if (layer === 'maintenance') {
-      return [
-        { color: '#F87171', label: 'Urgent / Overdue SLA' },
-        { color: '#FBBF24', label: 'Open Maintenance Ticket' },
-        { color: '#334E6E', label: 'No Open Faults' },
-      ];
-    }
-    if (layer === 'leasing') {
-      return [
-        { color: '#34D399', label: 'Lease Active (>180d)' },
-        { color: '#F59E0B', label: 'Expiring <= 180 Days' },
-        { color: '#FB7185', label: 'Vacant Space' },
-      ];
-    }
-    return [
-      { color: '#34D399', label: 'Offer Submitted' },
-      { color: '#60A5FA', label: 'Invite Accepted' },
-      { color: '#FBBF24', label: 'Invited / Pending' },
-      { color: '#475569', label: 'Not Invited' },
-    ];
-  }, [layer]);
-
   const selectedOcc = selectedVisual ? occByUnit.get(selectedVisual.unit.id) : undefined;
   const selectedTickets = selectedVisual ? openTicketsByUnit.get(selectedVisual.unit.id) ?? [] : [];
   const selectedCerts = selectedOcc
@@ -428,26 +164,6 @@ export function MallMapView() {
     : [];
 
   const canSeeFullLeasing = can(activeUser, 'view:leasing') || can(activeUser, 'view:tenants_all');
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (matchingUnitIds && matchingUnitIds.size > 0) {
-      const firstId = Array.from(matchingUnitIds)[0];
-      setSelectedExId(null);
-      setSelectedUnitId(firstId);
-    }
-  };
-
-  const applyWingPreset = (key: WingPresetKey) => {
-    const cfg = WING_PRESETS[key];
-    setActiveWing(key);
-    setZoom(cfg.zoom);
-    setPan(cfg.pan);
-  };
-
-  const resetCamera = () => {
-    applyWingPreset('all');
-  };
 
   if (propUnits.length === 0) {
     return (
@@ -463,7 +179,7 @@ export function MallMapView() {
       <FeatureHero
         kicker={`${activeProperty.name} · Conceptual Spatial Twin`}
         title="Interactive Mall Map & 3D Twin"
-        description={`Inspect all ${propUnits.length} conceptual retail units, clickable atrium exhibition courts, live maintenance hotspots, leasing expiry horizons, and seasonal campaign participation across 2D and 3D views.`}
+        description={`Inspect all ${propUnits.length} conceptual retail unit polygons, clickable atrium exhibition courts, live maintenance hotspots, leasing expiry horizons, and seasonal campaign participation across 2D SVG and 3D views.`}
         illustration="map"
         onboardingTrack="operations_bookings"
         highlights={[
@@ -486,643 +202,85 @@ export function MallMapView() {
 
       <DemoBannerNote text="Conceptual schematic layout only — illustrative operational zoning for leadership demonstration, not an architectural floor plan, municipal drawing, or live GIS CAD survey." />
 
-      {/* Controls Toolbar */}
-      <SurfaceCard className="p-4 space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Layer Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4A5B6E] dark:text-[#9CB0C6]">
-              <Layers className="h-3.5 w-3.5 text-[#9E7438] dark:text-[#D2B17C]" aria-hidden="true" />
-              <span>Layer</span>
-            </span>
-            <SegmentedControl<MapLayer>
-              ariaLabel="Map overlay layers"
-              value={layer}
-              onChange={setLayer}
-              options={[
-                { value: 'occupancy', label: 'Occupancy' },
-                { value: 'maintenance', label: 'Maintenance' },
-                { value: 'leasing', label: 'Leasing' },
-                { value: 'campaigns', label: 'Campaigns' },
-              ]}
-            />
-          </div>
-
-          {/* Search & 2D Zoom */}
-          <div className="flex flex-wrap items-center gap-2">
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 sm:w-64">
-              <Search
-                className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Locate unit code or store..."
-                aria-label="Search map units"
-                className="w-full rounded-[11px] border border-[#DAE2EB] dark:border-[#2A4059] bg-[#F5F7FA] dark:bg-[#142234] pl-8 pr-3 py-2 text-xs text-[#102033] dark:text-[#F7F0E5]"
-              />
-            </form>
-
-            {viewMode === '2d' && (
-              <div className="flex items-center gap-1 rounded-[11px] border border-[#DAE2EB] dark:border-[#2A4059] bg-[#F5F7FA]/60 dark:bg-[#0D1725] p-0.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setZoom((z) => Math.max(0.85, Number((z - 0.2).toFixed(2))))
-                  }
-                  aria-label="Zoom out map"
-                  className="p-1.5 rounded-[8px] text-[#4A5B6E] dark:text-[#9CB0C6] hover:bg-white dark:hover:bg-[#1E2F44] cursor-pointer"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <span className="px-1.5 text-[11px] font-mono tabular-nums text-[#4A5B6E] dark:text-[#9CB0C6]">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setZoom((z) => Math.min(2.4, Number((z + 0.2).toFixed(2))))
-                  }
-                  aria-label="Zoom in map"
-                  className="p-1.5 rounded-[8px] text-[#4A5B6E] dark:text-[#9CB0C6] hover:bg-white dark:hover:bg-[#1E2F44] cursor-pointer"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={resetCamera}
-                  aria-label="Reset map zoom and pan"
-                  className="p-1.5 rounded-[8px] text-[#4A5B6E] dark:text-[#9CB0C6] hover:bg-white dark:hover:bg-[#1E2F44] cursor-pointer"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* 2D Wing Focus Presets */}
-        {viewMode === '2d' && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#DAE2EB]/70 dark:border-[#22344A]">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4A5B6E] dark:text-[#9CB0C6] mr-1">
-              <Compass className="h-3.5 w-3.5 text-[#9E7438] dark:text-[#D2B17C]" aria-hidden="true" />
-              <span>Wing Focus</span>
-            </span>
-            {(Object.keys(WING_PRESETS) as WingPresetKey[]).map((key) => {
-              const active = activeWing === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => applyWingPreset(key)}
-                  className={`rounded-[9px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'bg-[#102033] text-[#F7F0E5] dark:bg-[#D2B17C] dark:text-[#09121E]'
-                      : 'bg-[#EAEFF5]/70 dark:bg-[#162538] text-[#4A5B6E] dark:text-[#9CB0C6] hover:text-[#102033] dark:hover:text-[#F7F0E5]'
-                  }`}
-                >
-                  {WING_PRESETS[key].label}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </SurfaceCard>
-
-      {/* Main Spatial Canvas + Details Panel */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Left: 2D or 3D Canvas */}
+        {/* Left: Reusable 2D SVG MallMap OR 3D Architectural Twin */}
         <div className="xl:col-span-8 space-y-3">
           {viewMode === '3d' ? (
-            <MallThreeTwin
-              unitVisuals={unitVisuals}
+            <>
+              <SurfaceCard className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-medium text-[#4A5B6E] dark:text-[#9CB0C6]">
+                  3D Heatmap Overlay
+                </span>
+                <SegmentedControl<MallHeatmapLayer>
+                  ariaLabel="3D map heatmap layer"
+                  value={layer}
+                  onChange={setLayer}
+                  options={[
+                    { value: 'occupancy', label: 'Occupancy' },
+                    { value: 'maintenance', label: 'Maintenance' },
+                    { value: 'campaigns', label: 'Campaigns' },
+                    { value: 'leasing', label: 'Leasing' },
+                  ]}
+                />
+              </SurfaceCard>
+              <MallThreeTwin
+                unitVisuals={unitVisuals}
+                propertyId={activeProperty.id}
+                layer={layer}
+                selectedUnitId={selectedUnitId}
+                onSelectUnit={(uid) => {
+                  setSelectedExId(null);
+                  setSelectedUnitId(uid);
+                }}
+              />
+              <SurfaceCard className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-4">
+                  {legendItems.map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-center gap-2 text-xs text-[#102033] dark:text-[#F7F0E5]"
+                    >
+                      <span
+                        className="h-3 w-3 rounded-[4px] shrink-0 border border-white/20"
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                      <span className="font-mono tabular-nums text-[11px] text-[#4A5B6E] dark:text-[#9CB0C6]">
+                        ({item.count})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6] tabular-nums">
+                  {kpis.occupiedUnits}/{kpis.totalRentableUnits} units occupied ({kpis.unitOccupancyPct ?? 0}%)
+                </div>
+              </SurfaceCard>
+            </>
+          ) : (
+            <MallMap
               propertyId={activeProperty.id}
+              propertyName={activeProperty.name}
+              units={state.units}
+              occupancies={state.occupancies}
+              retailers={state.retailers}
+              tickets={state.tickets}
+              campaigns={state.campaigns}
+              exhibitionSpaces={state.exhibitionSpaces}
+              exhibitionBookings={state.exhibitionBookings}
+              clockIso={state.demoClockIso}
               layer={layer}
+              onLayerChange={setLayer}
+              includeLeasingLayer
               selectedUnitId={selectedUnitId}
               onSelectUnit={(uid) => {
                 setSelectedExId(null);
                 setSelectedUnitId(uid);
               }}
+              selectedExhibitionId={selectedExId}
+              onSelectExhibition={(exId) => setSelectedExId(exId)}
             />
-          ) : (
-            <SurfaceCard className="p-3 sm:p-4 overflow-hidden bg-[#09121E] dark:bg-[#09121E] border-[#22344A]">
-              <div
-                ref={canvasWrapRef}
-                className="relative w-full overflow-hidden rounded-[14px] bg-[#08101B] border border-[#1E3148] select-none touch-none"
-                onPointerDown={(e) => {
-                  setIsDragging(true);
-                  dragRef.current = {
-                    active: true,
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    origX: pan.x,
-                    origY: pan.y,
-                    moved: false,
-                  };
-                }}
-                onPointerMove={(e) => {
-                  if (!dragRef.current.active) return;
-                  const dx = e.clientX - dragRef.current.startX;
-                  const dy = e.clientY - dragRef.current.startY;
-                  if (Math.hypot(dx, dy) > 4) dragRef.current.moved = true;
-                  const maxX = Math.round(280 * zoom);
-                  const maxY = Math.round(190 * zoom);
-                  setPan({
-                    x: Math.max(-maxX, Math.min(maxX, dragRef.current.origX + dx)),
-                    y: Math.max(-maxY, Math.min(maxY, dragRef.current.origY + dy)),
-                  });
-                }}
-                onPointerUp={() => {
-                  dragRef.current.active = false;
-                  setIsDragging(false);
-                }}
-                onPointerLeave={() => {
-                  dragRef.current.active = false;
-                  setIsDragging(false);
-                  setHoveredUnitId(null);
-                  setHoveredExId(null);
-                }}
-              >
-                <svg
-                  viewBox="0 0 1120 720"
-                  role="img"
-                  aria-label={`Conceptual floor plan schematic for ${activeProperty.name} with ${propUnits.length} units`}
-                  className="w-full h-auto block cursor-grab active:cursor-grabbing"
-                  style={{
-                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                    transformOrigin: 'center center',
-                    transition: isDragging ? 'none' : 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                >
-                  <defs>
-                    <pattern id="concourseGrid" width="32" height="32" patternUnits="userSpaceOnUse">
-                      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#18293D" strokeWidth="0.6" />
-                    </pattern>
-                    <pattern id="parkingStripes" width="18" height="10" patternUnits="userSpaceOnUse">
-                      <line x1="0" y1="0" x2="0" y2="10" stroke="#22364E" strokeWidth="1" />
-                    </pattern>
-                    <radialGradient id="atriumGlow" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor="#D2B17C" stopOpacity="0.22" />
-                      <stop offset="65%" stopColor="#D2B17C" stopOpacity="0.06" />
-                      <stop offset="100%" stopColor="#09121E" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-
-                  {/* Exterior Site Apron & Alberton Ring Road Context */}
-                  <rect x="0" y="0" width="1120" height="720" fill="#070E18" />
-                  <rect x="290" y="2" width="540" height="10" fill="url(#parkingStripes)" opacity="0.65" />
-                  <rect x="290" y="708" width="540" height="10" fill="url(#parkingStripes)" opacity="0.65" />
-                  <text
-                    x="150"
-                    y="10"
-                    textAnchor="middle"
-                    fill="#5C748F"
-                    fontSize="7"
-                    fontWeight="600"
-                    letterSpacing="1.4"
-                  >
-                    ALBERTON RING ROAD · NORTH ACCESS
-                  </text>
-                  <text
-                    x="968"
-                    y="714"
-                    textAnchor="middle"
-                    fill="#5C748F"
-                    fontSize="7"
-                    fontWeight="600"
-                    letterSpacing="1.4"
-                  >
-                    CONCEPTUAL SCHEMATIC · 1:500
-                  </text>
-
-                  {/* Outer Mall Building Shell */}
-                  <rect
-                    x="24"
-                    y="20"
-                    width="1072"
-                    height="680"
-                    rx="22"
-                    fill="#0E1A2A"
-                    stroke="#2B405A"
-                    strokeWidth="2"
-                  />
-                  <rect x="34" y="30" width="1052" height="660" rx="18" fill="url(#concourseGrid)" />
-
-                  {/* Main Concourse Walkways */}
-                  <rect
-                    x="272"
-                    y="149"
-                    width="576"
-                    height="36"
-                    rx="8"
-                    fill="#122235"
-                    stroke="#243952"
-                    strokeWidth="1"
-                  />
-                  <rect
-                    x="272"
-                    y="534"
-                    width="576"
-                    height="36"
-                    rx="8"
-                    fill="#122235"
-                    stroke="#243952"
-                    strokeWidth="1"
-                  />
-                  <rect
-                    x="272"
-                    y="274"
-                    width="576"
-                    height="168"
-                    rx="12"
-                    fill="#122235"
-                    stroke="#243952"
-                    strokeWidth="1"
-                  />
-
-                  {/* Architectural Structural Column Grid Dots */}
-                  {STRUCTURAL_COLUMNS.map(([cx, cy], i) => (
-                    <circle
-                      key={`col-${i}`}
-                      cx={cx}
-                      cy={cy}
-                      r="2.2"
-                      fill="#314964"
-                      opacity="0.75"
-                    />
-                  ))}
-
-                  {/* Central Atrium Skylight Lantern & Octagonal Floor Inlay */}
-                  <circle cx="560" cy="360" r="152" fill="url(#atriumGlow)" />
-                  <ellipse
-                    cx="560"
-                    cy="360"
-                    rx="128"
-                    ry="82"
-                    fill="none"
-                    stroke="#D2B17C"
-                    strokeOpacity="0.34"
-                    strokeDasharray="5 5"
-                    strokeWidth="1.2"
-                  />
-                  <line
-                    x1="440"
-                    y1="360"
-                    x2="680"
-                    y2="360"
-                    stroke="#D2B17C"
-                    strokeOpacity="0.16"
-                    strokeWidth="1"
-                  />
-                  <line
-                    x1="560"
-                    y1="280"
-                    x2="560"
-                    y2="440"
-                    stroke="#D2B17C"
-                    strokeOpacity="0.16"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="560"
-                    y="420"
-                    textAnchor="middle"
-                    fill="#D2B17C"
-                    fontSize="9"
-                    fontWeight="600"
-                    letterSpacing="1.8"
-                  >
-                    CENTRAL ATRIUM SKYLIGHT
-                  </text>
-
-                  {/* Wing Architectural Labels */}
-                  <text
-                    x="645"
-                    y="171"
-                    textAnchor="middle"
-                    fill="#7D94AE"
-                    fontSize="9"
-                    fontWeight="600"
-                    letterSpacing="1.4"
-                  >
-                    NORTH FASHION PROMENADE
-                  </text>
-                  <text
-                    x="560"
-                    y="556"
-                    textAnchor="middle"
-                    fill="#7D94AE"
-                    fontSize="9"
-                    fontWeight="600"
-                    letterSpacing="1.4"
-                  >
-                    SOUTH SERVICES &amp; BANKING CONCOURSE
-                  </text>
-
-                  {/* 4 Entrances with Vestibule Markers */}
-                  <g>
-                    <rect
-                      x="500"
-                      y="13"
-                      width="120"
-                      height="19"
-                      rx="5"
-                      fill="#182A3F"
-                      stroke="#D2B17C"
-                      strokeWidth="1.2"
-                    />
-                    <text x="560" y="25.5" textAnchor="middle" fill="#F7F0E5" fontSize="8.5" fontWeight="600">
-                      NORTH ENTRANCE ▼
-                    </text>
-
-                    <rect
-                      x="500"
-                      y="688"
-                      width="120"
-                      height="19"
-                      rx="5"
-                      fill="#182A3F"
-                      stroke="#D2B17C"
-                      strokeWidth="1.2"
-                    />
-                    <text x="560" y="700.5" textAnchor="middle" fill="#F7F0E5" fontSize="8.5" fontWeight="600">
-                      ▲ SOUTH ENTRANCE
-                    </text>
-
-                    <rect
-                      x="11"
-                      y="314"
-                      width="24"
-                      height="92"
-                      rx="5"
-                      fill="#182A3F"
-                      stroke="#D2B17C"
-                      strokeWidth="1.2"
-                    />
-                    <text
-                      x="23"
-                      y="360"
-                      textAnchor="middle"
-                      fill="#F7F0E5"
-                      fontSize="8"
-                      fontWeight="600"
-                      transform="rotate(-90 23 360)"
-                    >
-                      WEST ENTRY
-                    </text>
-
-                    <rect
-                      x="1085"
-                      y="314"
-                      width="24"
-                      height="92"
-                      rx="5"
-                      fill="#182A3F"
-                      stroke="#D2B17C"
-                      strokeWidth="1.2"
-                    />
-                    <text
-                      x="1097"
-                      y="360"
-                      textAnchor="middle"
-                      fill="#F7F0E5"
-                      fontSize="8"
-                      fontWeight="600"
-                      transform="rotate(90 1097 360)"
-                    >
-                      DINING ENTRY
-                    </text>
-                  </g>
-
-                  {/* Compass Rose (Top-Right inside perimeter) */}
-                  <g transform="translate(1058, 52)" opacity="0.82">
-                    <circle cx="0" cy="0" r="14" fill="#101E30" stroke="#2C425D" strokeWidth="1" />
-                    <path d="M 0 -10 L 3.5 2 L 0 -1 L -3.5 2 Z" fill="#D2B17C" />
-                    <text x="0" y="10.5" textAnchor="middle" fill="#9CB0C6" fontSize="7" fontWeight="700">
-                      N
-                    </text>
-                  </g>
-
-                  {/* Clickable Exhibition Courts Overlay */}
-                  {propExhibitions.map((sp) => {
-                    const isExSelected = selectedExId === sp.id;
-                    const bookingsCount = activeBookingsBySpace.get(sp.id)?.length ?? 0;
-                    return (
-                      <g
-                        key={sp.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Exhibition court ${sp.code}, ${sp.name}, ${bookingsCount} active bookings`}
-                        onClick={() => {
-                          if (!dragRef.current.moved) setSelectedExId(sp.id);
-                        }}
-                        onMouseEnter={() => setHoveredExId(sp.id)}
-                        onMouseLeave={() => setHoveredExId(null)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedExId(sp.id);
-                          }
-                        }}
-                        className="cursor-pointer focus:outline-none"
-                      >
-                        <rect
-                          x={sp.mapRect.x}
-                          y={sp.mapRect.y}
-                          width={sp.mapRect.w}
-                          height={sp.mapRect.h}
-                          rx="6"
-                          fill="#D2B17C"
-                          fillOpacity={isExSelected ? '0.28' : '0.14'}
-                          stroke={isExSelected ? '#F7F0E5' : '#D2B17C'}
-                          strokeDasharray={isExSelected ? undefined : '3 2'}
-                          strokeWidth={isExSelected ? 2 : 1.1}
-                        />
-                        <text
-                          x={sp.mapRect.x + sp.mapRect.w / 2}
-                          y={sp.mapRect.y + sp.mapRect.h / 2 + 2.5}
-                          textAnchor="middle"
-                          fill="#F7F0E5"
-                          fontSize="7.5"
-                          fontWeight="700"
-                          fontFamily="monospace"
-                        >
-                          {sp.code}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* 66 Selectable Units with Isometric-like Base Depth Shadow */}
-                  {unitVisuals.map((v) => {
-                    const { unit, fillHex, strokeHex, dashed, retailerName, ticketCount } = v;
-                    const isSelected = !selectedExId && selectedVisual?.unit.id === unit.id;
-                    const dimmed = matchingUnitIds !== null && !matchingUnitIds.has(unit.id);
-                    const { x, y, w, h } = unit.mapRect;
-                    const showName = w >= 80 && h >= 44;
-
-                    return (
-                      <g
-                        key={unit.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`Unit ${unit.unitCode}, ${retailerName}, ${v.statusText}, ${unit.areaSqm} square metres`}
-                        onClick={() => {
-                          if (!dragRef.current.moved) {
-                            setSelectedExId(null);
-                            setSelectedUnitId(unit.id);
-                          }
-                        }}
-                        onMouseEnter={() => setHoveredUnitId(unit.id)}
-                        onMouseLeave={() => setHoveredUnitId(null)}
-                        onFocus={() => setHoveredUnitId(unit.id)}
-                        onBlur={() => setHoveredUnitId(null)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelectedExId(null);
-                            setSelectedUnitId(unit.id);
-                          }
-                        }}
-                        className="cursor-pointer focus:outline-none"
-                        style={{ opacity: dimmed ? 0.22 : 1 }}
-                      >
-                        <rect
-                          x={x + 3}
-                          y={y + 4}
-                          width={w}
-                          height={h}
-                          rx="6"
-                          fill="#050B13"
-                          fillOpacity="0.72"
-                        />
-                        <rect
-                          x={x}
-                          y={y}
-                          width={w}
-                          height={h}
-                          rx="6"
-                          fill={fillHex}
-                          stroke={isSelected ? '#F7F0E5' : strokeHex}
-                          strokeWidth={isSelected ? 2.5 : 1.15}
-                          strokeDasharray={dashed ? '4 3' : undefined}
-                        />
-                        {isSelected && (
-                          <rect
-                            x={x - 3}
-                            y={y - 3}
-                            width={w + 6}
-                            height={h + 6}
-                            rx="8"
-                            fill="none"
-                            stroke="#D2B17C"
-                            strokeWidth="1.5"
-                          />
-                        )}
-                        <text
-                          x={x + w / 2}
-                          y={showName ? y + h / 2 - 4 : y + h / 2 + 3.5}
-                          textAnchor="middle"
-                          fill="#F7F0E5"
-                          fontSize={w < 54 ? '8.5' : '10'}
-                          fontWeight="700"
-                          fontFamily="monospace"
-                        >
-                          {unit.unitCode}
-                        </text>
-                        {showName && (
-                          <text
-                            x={x + w / 2}
-                            y={y + h / 2 + 11}
-                            textAnchor="middle"
-                            fill="#D2B17C"
-                            fontSize="8.5"
-                            fontWeight="500"
-                          >
-                            {retailerName.length > 16
-                              ? `${retailerName.slice(0, 14)}…`
-                              : retailerName}
-                          </text>
-                        )}
-                        {ticketCount > 0 && layer === 'maintenance' && (
-                          <g transform={`translate(${x + w - 9}, ${y + 9})`}>
-                            <circle cx="0" cy="0" r="6.5" fill="#09121E" stroke="#F87171" strokeWidth="1" />
-                            <text
-                              x="0"
-                              y="2.5"
-                              textAnchor="middle"
-                              fill="#F7F0E5"
-                              fontSize="7"
-                              fontWeight="700"
-                              fontFamily="monospace"
-                            >
-                              {ticketCount}
-                            </text>
-                          </g>
-                        )}
-                      </g>
-                    );
-                  })}
-                </svg>
-
-                {/* Live Hover Readout Strip inside 2D Viewport */}
-                <div
-                  className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto sm:max-w-[440px] rounded-[10px] border border-[#243952] px-3 py-1.5 text-[11px] text-[#F7F0E5] flex items-center justify-between gap-3"
-                  style={{ backgroundColor: 'rgba(9, 18, 30, 0.90)' }}
-                >
-                  {hoveredExhibition ? (
-                    <>
-                      <span className="font-mono font-semibold text-[#D2B17C] shrink-0">
-                        {hoveredExhibition.code}
-                      </span>
-                      <span className="truncate font-medium">{hoveredExhibition.name}</span>
-                      <span className="text-[#9CB0C6] tabular-nums shrink-0">
-                        {formatSqm(hoveredExhibition.areaSqm)}
-                      </span>
-                    </>
-                  ) : hoveredVisual ? (
-                    <>
-                      <span className="font-mono font-semibold text-[#D2B17C] shrink-0">
-                        {hoveredVisual.unit.unitCode}
-                      </span>
-                      <span className="truncate font-medium">{hoveredVisual.retailerName}</span>
-                      <span className="text-[#9CB0C6] tabular-nums shrink-0">
-                        {formatSqm(hoveredVisual.unit.areaSqm)} · {hoveredVisual.statusText}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-[#9CB0C6]">
-                      Scroll to zoom · Drag to pan · Click any unit or exhibition court (EX-01..04)
-                    </span>
-                  )}
-                </div>
-              </div>
-            </SurfaceCard>
           )}
-
-          {/* Semantic Legend */}
-          <SurfaceCard className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
-              {legendItems.map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-2 text-xs text-[#102033] dark:text-[#F7F0E5]"
-                >
-                  <span
-                    className="h-3 w-3 rounded-[4px] shrink-0 border border-white/20"
-                    style={{ backgroundColor: item.color }}
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </div>
-            <div className="text-xs text-[#4A5B6E] dark:text-[#9CB0C6] tabular-nums">
-              {kpis.occupiedUnits}/{kpis.totalRentableUnits} units occupied ({kpis.unitOccupancyPct ?? 0}%)
-            </div>
-          </SurfaceCard>
         </div>
 
         {/* Right: Selected Exhibition Court OR Selected Unit Inspection Panel */}
