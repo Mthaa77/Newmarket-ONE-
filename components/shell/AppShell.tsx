@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { Toaster } from 'sonner';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { can } from '@/lib/domain';
 import { useAppStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
@@ -82,7 +82,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
@@ -644,17 +643,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10 max-w-[1440px] w-full mx-auto">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={pathname}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          {children}
         </main>
       </div>
 
