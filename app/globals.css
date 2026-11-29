@@ -106,3 +106,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* A brief entrance keeps route content visible immediately during navigation. */
+@keyframes nmo-workspace-enter { from { opacity: .96; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .nmo-workspace-view > * { animation: nmo-workspace-enter .2s ease-out both; }
+}
