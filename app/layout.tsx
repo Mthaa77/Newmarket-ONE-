@@ -32,9 +32,12 @@ export const metadata: Metadata = {
     description:
       'Interactive concept demonstration for Mall at Newmarket, Alberton, South Africa.',
     type: 'website',
+    url: 'https://newmarket-one.vercel.app',
+    images: [{ url: 'https://newmarket-one.vercel.app/newmarket-one-share.jpg', width: 1200, height: 630, alt: 'Newmarket ONE — Connected Retail Intelligence' }],
   },
   twitter: {
     card: 'summary_large_image',
+    images: ['https://newmarket-one.vercel.app/newmarket-one-share.jpg'],
     title: 'NEWMARKET ONE — Connected Retail Intelligence',
     description:
       'Interactive concept demonstration for Mall at Newmarket, Alberton, South Africa.',
